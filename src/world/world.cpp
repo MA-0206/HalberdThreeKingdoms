@@ -50,7 +50,7 @@ void World::checkCombat()
         {
             if(canAttack(player->faction, enemy->faction) && ackBox.intersects(enemy->getHurtBox()))
             {
-                enemy->takeDamage(20, player);
+                enemy->takeDamage(player->getStats().runtime.attack, player);
             }
         }
     }
@@ -61,7 +61,7 @@ void World::checkCombat()
             QRectF ackBox = enemy->getAttackBox();
             if(canAttack(enemy->faction, player->faction) && ackBox.intersects(player->getHurtBox()))
             {
-                player->takeDamage(10, enemy);
+                player->takeDamage(enemy->getStats().runtime.attack, enemy);
             }
         }
     }

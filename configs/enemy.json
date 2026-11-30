@@ -1,8 +1,9 @@
 {
     "yellowscarf":{
         "name":"yellowscarf",
-        "maxHp":20,
-        "expReward":  60,
+        "maxHp":100,
+        "expReward":  6,
+        "attack": 10,
         "sightRange":  500.0,
         "attackRange":  80.0,
         "attackCD" :   3.5,

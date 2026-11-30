@@ -33,11 +33,12 @@ qt_add_executable(HalberdThreeKingdoms
     src/ui/screens/pagemainmenu.h src/ui/screens/pagemainmenu.cpp src/ui/screens/pagemainmenu.ui
     src/ui/screens/pageselectrole.h src/ui/screens/pageselectrole.cpp src/ui/screens/pageselectrole.ui
     src/ui/screens/pageworldmap.h src/ui/screens/pageworldmap.cpp src/ui/screens/pageworldmap.ui
-    src/ui/pagemanager.h src/ui/pagemanager.cpp
+    src/ui/components/pagemanager.h src/ui/components/pagemanager.cpp
     src/engine/roleselectwidget.h src/engine/roleselectwidget.cpp
     assets/images/ui/characters/liubei/liubei.qrc
     assets/images/ui/characters/guanyu/guanyu.qrc
-    src/ui/component/loadingwidget.h src/ui/component/loadingwidget.cpp
+    src/ui/components/loadingwidget.h src/ui/components/loadingwidget.cpp
+    src/entities/components/healthbaritem.h src/entities/components/healthbaritem.cpp
 )
 
 target_link_libraries(HalberdThreeKingdoms
@@ -51,10 +52,11 @@ target_include_directories(HalberdThreeKingdoms PRIVATE
     src/third_party
     src/engine
     src/entities
+    src/entities/components
     src/entities/player
     src/entities/enemy
     src/ui
-    src/ui/component
+    src/ui/components
     src/ui/screens
     src/ui/hud
     src/world

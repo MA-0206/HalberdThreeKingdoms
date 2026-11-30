@@ -35,6 +35,7 @@ struct RunTimeState {
     int mp = 1;
     int exp = 1;
     int level = 1;
+    int attack = 1;
 };
 
 struct EntityStats {

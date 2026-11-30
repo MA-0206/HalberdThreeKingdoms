@@ -2,11 +2,13 @@
 #define ENEMY_H
 
 #include <entity.h>
+#include <healthbaritem.h>
 
 struct EnemyConfig{
     QString name;
     int maxHp;
     int expReward;
+    int attack;
     qreal sightRange;
     qreal attackRange;
     qreal attackCD;
@@ -38,15 +40,18 @@ protected:
 
 private:
     EnemyConfig myConfig;
+    HealthBarItem* m_healthBar;
     int moveDirection = 1;
 
     Entity* m_target = nullptr;
     bool isWaitingAtEdge = false;
+    qreal healthBarTimer = 0.0;
     qreal waitTimer = 0.0;
     qreal lostTimer = 0.0;
     qreal hitCoolTimer = 0.0;
     qreal patrolCenterX = 0.0;
     const qreal waitDuration = 1.5;
+    const qreal HEALTH_BAR_DURATION = 1.5;
 
     void loadEnemyAssets();
     void initStats();

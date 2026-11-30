@@ -12,6 +12,10 @@ void Enemy::update(qreal dt)
 {
     applyGravity(dt,false,0);
     handleAction(dt);
+    // if(m_healthBar)
+    // {
+    //     m_healthBar->setTransform(QTransform());
+    // }
 }
 
 // Load the animation of the minor monster
@@ -28,55 +32,54 @@ void Enemy::loadEnemyAssets()
     animator.play("idle");
     frameWidth = animator.getFrameWidth();
     frameHeight = animator.getFrameHeight();
-
     if(frameWidth > 0 && frameHeight > 0)
     {
         setOffset(-frameWidth/2, -frameHeight);
     }
     setPos(400, groundY);
+    m_healthBar = new HealthBarItem(this);
+    m_healthBar->setPos(-30, -frameHeight - 10);
+    m_healthBar->hide();
 }
 
 void Enemy::initStats()
 {
     stats.base.name = myConfig.name;
     stats.base.maxHp = myConfig.maxHp;
+    stats.base.attack = myConfig.attack;
 
     stats.runtime.name = stats.base.name;
     stats.runtime.hp = stats.base.maxHp;
+    stats.runtime.attack = stats.base.attack;
 
     patrolCenterX = x();
 }
 
 void Enemy::handleAction(qreal dt)
 {
-    if(currentState == EntityState::Idle)
+    switch(currentState)
     {
+    case EntityState::Idle:
         waitTimer += dt;
-        if (!hasValidTarget() || !isTargetInSightRange())
-        {
-            lostTimer += dt;
-        }
-    }
-    if(hitCoolTimer > 0)
-    {
-        hitCoolTimer -= dt;
-    }
-    if(currentState == EntityState::Chase)
-    {
+        if (!hasValidTarget() || !isTargetInSightRange()) lostTimer += dt;
+        break;
+    case EntityState::Chase:
         updateChase(dt);
-    }
-    if(currentState == EntityState::Run)
-    {
+        break;
+    case EntityState::Run:
         updatePatrol(dt);
+        break;
     }
+
+    if(hitCoolTimer > 0) hitCoolTimer -= dt;
     qreal halfWidth = animator.getFrameWidth()/2;
-    if(x() - halfWidth < minXBound)
+    if(x() - halfWidth < minXBound) setX(minXBound + halfWidth);
+    if(x() + halfWidth > maxXBound) setX(maxXBound - halfWidth);
+
+    if(healthBarTimer > 0.0)
     {
-    setX(minXBound + halfWidth);
-    }
-    if(x() + halfWidth > maxXBound)
-    {
-        setX(maxXBound - halfWidth);
+        healthBarTimer -= dt;
+        if(healthBarTimer <= 0.0 && m_healthBar) m_healthBar->hide();
     }
 }
 
@@ -188,12 +191,23 @@ QRectF Enemy::getAttackBox() const
 void Enemy::onHurt(int damage, Entity* attacker)
 {
     currentState = EntityState::Hurt;
+    if(m_healthBar && stats.runtime.hp > 0)
+    {
+        qreal ratio = (qreal)stats.runtime.hp/stats.base.maxHp;
+        m_healthBar->setRatio(ratio);
+    }
+    if(m_healthBar)
+    {
+        m_healthBar->show();
+        healthBarTimer = HEALTH_BAR_DURATION;
+    }
     qDebug()<<"the"<<myConfig.name <<"was hitted by"
     <<attacker->getName()<<"damage is"<< damage <<"Remaining hp:"<< stats.runtime.hp;
 }
 
 void Enemy::onDeath(int damage, Entity* killer)
 {
+    if(m_healthBar) m_healthBar->hide();
     currentState = EntityState::Dead;
     qDebug()<<"the "<<myConfig.name<<"was"<< killer->getName()<<"killed!"<< "the Fatal damage:"<<damage;
 }

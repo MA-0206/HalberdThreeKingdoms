@@ -17,10 +17,12 @@ void Player::initStats()
     stats.base.maxHp  = myConfig.baseHp;
     stats.base.maxMp  = myConfig.baseMp;
     stats.base.maxExp = myConfig.baseExp;
+    stats.base.attack = myConfig.baseAttack;
 
     stats.runtime.name = stats.base.name;
     stats.runtime.hp   = stats.base.maxHp;
     stats.runtime.mp   = stats.base.maxMp;
+    stats.runtime.attack = stats.base.attack;
 }
 
 // Load the sprite sheet and calculate the size
