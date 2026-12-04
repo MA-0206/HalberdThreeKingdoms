@@ -59,7 +59,10 @@ private:
     bool isAttackBuffered = false;
     bool lastAttackPressed = false;
     qreal comboWindowTimer = 0.0f;
-    const qreal COMBO_WINDOW_TIME = 0.5f;
+    const qreal COMBO_WINDOW_TIME = 0.8f;
+    qreal m_dashTimer = 0.0f;
+    const qreal DASH_DURATION = 0.2f;
+    const qreal DASH_SPEED = 600.0f;
 
     void loadPlayerAssets();
     void initStats();
@@ -71,6 +74,9 @@ private:
     void advanceAttack(qreal dt);
     void upgradeState();
     void updateInputDebounce();
+    void triggerDashAttack();
+    void updateDashAttack(qreal dt);
+    void playerAttackSfx();
 };
 
 #endif // PLAYER_H

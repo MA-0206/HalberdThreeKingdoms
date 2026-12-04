@@ -1,0 +1,219 @@
+#include "soundmanager.h"
+#include "eventbus.h"
+#include <QFile>
+#include <QDebug>
+
+void SoundManager::init()
+{
+    ma_engine_config config = ma_engine_config_init();
+    // config.periodSizeInMilliseconds = 10;
+    // config.periodSizeInFrames = 512;
+    // config.sampleRate = 44100;
+
+    if(m_engineInited) ma_engine_uninit(&m_engine);
+
+    if(ma_engine_init(nullptr, &m_engine) != MA_SUCCESS)
+    {
+        qDebug()<<"nimiaudio engine init is failed!";
+        return;
+    }
+    m_engineInited = true;
+
+    for(int i = 0; i<20; ++i)
+    {
+        SfxSlot* slot = new SfxSlot();
+        slot->inited = false;
+        slot->isPlaying = false;
+        m_sfxSlots.push_back(slot);
+    }
+
+    m_cleanupTimer = new QTimer(this);
+    connect(m_cleanupTimer, &QTimer::timeout, this, &SoundManager::CleanupSfx);
+    m_cleanupTimer->start(100);
+    monitor();
+}
+
+void SoundManager::CleanupSfx()
+{
+    for(SfxSlot* slot: m_sfxSlots)
+    {
+        if(slot->isPlaying)
+        {
+            if(ma_sound_at_end(&slot->sound))
+            {
+                slot->isPlaying = false;
+            }
+        }
+    }
+}
+
+void SoundManager::monitor()
+{
+    EventBus::getInstance().subscribe(EventType::PlaySfx, [this](void* data){
+        if(m_deIniting) return;
+        if(data)
+        {
+            soundEventData* sfxData = static_cast<soundEventData*>(data);
+            QString path = SFX_AUDIO_PATH_PREFIX + sfxData->ownerName + "/" + sfxData->actionName;
+            playSfx(path);
+        }
+    });
+
+    EventBus::getInstance().subscribe(EventType::PlayBgm, [this](void* data){
+        if(m_deIniting) return;
+        if(data)
+        {
+            QString* path = static_cast<QString*>(data);
+            qDebug() << "【SoundManager收到BGM事件】准备播放:" << *path;
+            playBgm(*path);
+        }
+    });
+}
+
+QByteArray SoundManager::readFile(const QString& path)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly))
+    {
+        qDebug()<<"the file open failed!";
+        return QByteArray();
+    }
+    return file.readAll();
+}
+
+void SoundManager::loadCharacterSfx(const QString& characterName)
+{
+    QStringList actions = {"attack1", "attack2", "attack3",
+                           "hurt"};
+    for(const QString& action : actions){
+        QString sfxPath = SFX_AUDIO_PATH_PREFIX + characterName + "/" + action;
+        QByteArray data = readFile(sfxPath);
+        if(!data.isEmpty())
+        {
+            m_sfxPool[sfxPath] = data;
+        }
+    }
+    qDebug()<<"the sfx loading successed:" <<characterName;
+}
+
+void SoundManager::playSfx(const QString& path)
+{
+    // qDebug() << "【SoundManager】准备播放音效:" << path;
+    if(!m_engineInited || !m_sfxPool.contains(path))
+    {
+        qDebug()<< "the sfx path is error:"<< path;
+        return;
+    }
+    SfxSlot* availableSlot = nullptr;
+    for(int i = 1; i<20; ++i)
+    {
+        if(!m_sfxSlots[i]->isPlaying)
+        {
+            availableSlot = m_sfxSlots[i];
+            break;
+        }
+    }
+    if(!availableSlot)
+    {
+        qDebug()<<"the m_sfxPoolSlots is fulled the sound was throw" << path;
+        return;
+    }
+    if(availableSlot->inited)
+    {
+        ma_sound_uninit(&availableSlot->sound);
+        ma_decoder_uninit(&availableSlot->decoder);
+        availableSlot->inited = false;
+        availableSlot->isPlaying = false;
+    }
+
+    QByteArray& data = m_sfxPool[path];
+
+    // Initialize the sound
+    if(ma_decoder_init_memory(data.constData(), data.size(), nullptr,
+                               &availableSlot->decoder)== MA_SUCCESS)
+    {
+        if(ma_sound_init_from_data_source(&m_engine, &availableSlot->decoder,0,
+                                           nullptr, &availableSlot->sound)== MA_SUCCESS)
+        {
+            availableSlot->inited = true;
+            availableSlot->isPlaying = true;
+            ma_sound_set_looping(&availableSlot->sound,MA_FALSE);
+            ma_sound_start(&availableSlot->sound);
+        }else{
+            ma_decoder_uninit(&availableSlot->decoder);
+        }
+    }
+}
+
+void SoundManager::playBgm(const QString& path)
+{
+    if(!m_engineInited) return;
+
+    SfxSlot* bgmSlot = m_sfxSlots[0];
+    if(bgmSlot->currentBgmPath == path && ma_sound_is_playing(&bgmSlot->sound)) return;
+    bgmSlot->currentBgmPath = path;
+    if(bgmSlot->inited)
+    {
+        ma_sound_stop(&bgmSlot->sound);
+        ma_sound_uninit(&bgmSlot->sound);
+        ma_decoder_uninit(&bgmSlot->decoder);
+        bgmSlot->inited = false;
+    }
+
+    bgmSlot->bgmData = readFile(path);
+    if(bgmSlot->bgmData.isEmpty()) return;
+
+    // From the memory initialization decoder
+    if(ma_decoder_init_memory(bgmSlot->bgmData.constData(), bgmSlot->bgmData.size(),
+                               nullptr, &bgmSlot->decoder)!= MA_SUCCESS)
+    {
+        qDebug()<<"BGM Decoder initialization failed:" << path;
+        return;
+    }
+
+    // Initialize the sound and set it to loop playback
+    if(ma_sound_init_from_data_source(&m_engine, &bgmSlot->decoder, 0,
+                                       nullptr, &bgmSlot->sound)!= MA_SUCCESS)
+    {
+        qDebug()<< "BGM Sound initialization failed:"<< path;
+        return;
+    }
+
+    ma_sound_set_looping(&bgmSlot->sound, MA_TRUE);
+    ma_sound_start(&bgmSlot->sound);
+    bgmSlot->inited = true;
+    bgmSlot->isPlaying = true;
+    qDebug()<< "the"<< path <<"BGM start Play!";
+}
+
+void SoundManager::deInit()
+{
+    m_deIniting = true;
+    if(m_cleanupTimer) m_cleanupTimer->stop();
+
+    // if(m_bgmInited)
+    // {
+    //     ma_sound_uninit(&m_bgmSound);
+    //     ma_decoder_uninit(&m_bgmDecoder);
+    // }
+
+    for(SfxSlot* slot: m_sfxSlots)
+    {
+        if(slot->inited)
+        {
+            ma_sound_stop(&slot->sound);
+            ma_sound_uninit(&slot->sound);
+            ma_decoder_uninit(&slot->decoder);
+            slot->inited = false;
+            slot->isPlaying = false;
+        }
+        delete slot;
+    }
+    m_sfxSlots.clear();
+
+    if(m_engineInited)
+    {
+        ma_engine_uninit(&m_engine);
+        m_engineInited =  false;
+    }
+}

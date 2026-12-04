@@ -1,5 +1,6 @@
 #include "world.h"
 #include "jsonparser.h"
+#include "eventbus.h"
 
 World::World(const QString& characterId, const QString& levelId)
 {
@@ -62,9 +63,18 @@ void World::checkCombat()
             if(canAttack(enemy->faction, player->faction) && ackBox.intersects(player->getHurtBox()))
             {
                 player->takeDamage(enemy->getStats().runtime.attack, enemy);
+                playerHurtSfx();
             }
         }
     }
+}
+
+void World::playerHurtSfx()
+{
+    soundEventData sfxData;
+    sfxData.ownerName = player->getConfig().name;
+    sfxData.actionName = "hurt";
+    EventBus::getInstance().publish(EventType::PlaySfx, &sfxData);
 }
 
 void World::cleanUpDeadEnemies()

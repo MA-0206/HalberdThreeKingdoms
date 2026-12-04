@@ -1,4 +1,6 @@
 #include "player.h"
+#include "eventbus.h"
+#include "soundmanager.h"
 
 Player::Player(CharacterConfig& config, QGraphicsItem* parent):Entity(parent),myConfig(config)
 {
@@ -42,6 +44,7 @@ void Player::loadPlayerAssets()
     frameHeight = animator.getFrameHeight();
     setOffset(-frameWidth/2.0, -frameHeight);
     setPos(50,450);
+    SoundManager::getInstance().loadCharacterSfx(myConfig.name);
 }
 
 void Player::update(qreal dt)
@@ -93,6 +96,7 @@ void Player::handleInput(bool left, bool right, bool jump, bool attack)
     if(isAttackPressed && !lastAttackPressed)
     {
         isAttackBuffered = true;
+        // playerAttackSfx();
     }
     lastAttackPressed = isAttackPressed;
 }
@@ -100,9 +104,16 @@ void Player::handleInput(bool left, bool right, bool jump, bool attack)
 // Player movement logic
 void Player::handleMove(qreal dt)
 {
+    if(currentState == EntityState::Attack && m_isDashAttacking)
+    {
+        updateDashAttack(dt);
+        clampRolePos();
+        return;
+    }
     if(currentState == EntityState::Attack)
     {
         advanceAttack(dt);
+        clampRolePos();
         return;
     }
     qreal moveDistance = myConfig.moveSpeed * dt;
@@ -174,18 +185,18 @@ QRectF Player::getHurtBox() const
 
 QRectF Player::getAttackBox() const
 {
-    qreal atkWidth = animator.getFrameWidth()* 0.3;
+    qreal atkWidth = animator.getFrameWidth()* 0.4;
     qreal atkHeight = animator.getFrameHeight()* 0.4;
 
-    qreal offSetX = animator.getFrameWidth()* 0.1;
+    // qreal offSetX = animator.getFrameWidth()* 0.1;
     qreal top = y()- (animator.getFrameHeight()*0.4);
     qreal left;
     if(transform().m11() > 0)
     {
-        left = x() + offSetX;
+        left = x() ;
     }
     else{
-        left = x() - atkWidth - offSetX;
+        left = x() - atkWidth ;
     }
     return QRectF(left, top, atkWidth, atkHeight);
 }
@@ -235,6 +246,48 @@ void Player::startAttack()
     currentState = EntityState::Attack;
     isAttackBuffered = false;
     comboWindowTimer = COMBO_WINDOW_TIME;
+    playerAttackSfx();
+}
+
+void Player::triggerDashAttack()
+{
+    m_isDashAttacking = true;
+    m_dashTimer = DASH_DURATION;
+    m_comboIndex = 0;
+
+    currentState = EntityState::Attack;
+    isAttackBuffered = false;
+    comboWindowTimer = COMBO_WINDOW_TIME;
+
+    soundEventData sfxData;
+    sfxData.ownerName = myConfig.name;
+    sfxData.actionName = "attack3";
+    EventBus::getInstance().publish(EventType::PlaySfx, &sfxData);
+}
+
+void Player::updateDashAttack(qreal dt)
+{
+    if(m_dashTimer > 0)
+    {
+        m_dashTimer -= dt;
+        if(transform().m11() > 0)
+        {
+            setX(x() + (DASH_SPEED * dt));
+        }else{
+            setX(x() - (DASH_SPEED * dt));
+        }
+    }else{
+        m_isDashAttacking = false;
+    }
+    isAttackBuffered = false;
+}
+
+void Player::playerAttackSfx()
+{
+    soundEventData sfxData;
+    sfxData.ownerName = myConfig.name;
+    sfxData.actionName = "attack" + QString::number(m_comboIndex);
+    EventBus::getInstance().publish(EventType::PlaySfx, &sfxData);
 }
 
 void Player::updateState()
@@ -259,21 +312,19 @@ void Player::updateState()
             m_comboIndex = 1;
             return;
         }
+        if(m_isDashAttacking)
+        {
+            if(animator.isFinshed())
+            {
+                m_isDashAttacking = false;
+                currentState = EntityState::Idle;
+            }
+            return;
+        }
         if(animator.isFinshed())
         {
             handleAttackEnd();
             return;
-            // if(!isOnGround)
-            // {
-            //     currentState = EntityState::Jump;
-            // }
-            // else if(isLeftPressed || isRightPressed)
-            // {
-            //     currentState = EntityState::Run;
-            // }
-            // else{
-            //     currentState = EntityState::Idle;
-            // }
         }
         break;
     case EntityState::Idle:
@@ -294,7 +345,7 @@ void Player::updateState()
     case EntityState::Run:
         if(isAttackBuffered)
         {
-            startAttack();
+            triggerDashAttack();
             return;
         }
         if(!isOnGround)

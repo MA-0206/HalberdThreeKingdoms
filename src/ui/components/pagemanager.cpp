@@ -1,4 +1,5 @@
 #include "pagemanager.h"
+#include "eventbus.h"
 
 PageManager::PageManager(QStackedWidget* stackWidget, QObject *parent)
     : QObject{parent},m_stack(stackWidget)
@@ -25,6 +26,8 @@ void PageManager::initPages()
     m_stack->addWidget(m_loadWidget);
 
     m_stack->setCurrentWidget(m_mainMenu);
+
+    EventBus::getInstance().publish(EventType::PlayBgm, &bgmPath);
 }
 
 void PageManager::switchPages()
@@ -65,8 +68,19 @@ void PageManager::switchPages()
 void PageManager::switchPageWithLoading(QWidget* targetPage)
 {
     m_targetPage = targetPage;
+
+    if(targetPage == m_mainMenu) {}
+    if(targetPage == m_selectRole) {}
+    if(targetPage == m_worldMap) {}
+    if(game) {}
+
     m_stack->setCurrentWidget(m_loadWidget);
     m_loadWidget->startLoading();
+
+    if(!bgmPath.isEmpty())
+    {
+        EventBus::getInstance().publish(EventType::PlayBgm, &bgmPath);
+    }
 }
 
 void PageManager::startBattle(const QString& levelId)

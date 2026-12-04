@@ -7,6 +7,15 @@ GameHud::GameHud(QWidget* parent):QWidget(parent)
 
 void GameHud::updateStats(const EntityStats& newStats)
 {
+    if( m_stats.runtime.hp == newStats.runtime.hp &&
+        m_stats.runtime.mp == newStats.runtime.mp &&
+        m_stats.runtime.exp == newStats.runtime.exp &&
+        m_stats.runtime.level == newStats.runtime.level &&
+        m_stats.base.maxHp == newStats.base.maxHp &&
+        m_stats.base.maxMp == newStats.base.maxMp &&
+        m_stats.base.maxExp == newStats.base.maxExp
+        ) return;
+
     m_stats = newStats;
     update();
 }

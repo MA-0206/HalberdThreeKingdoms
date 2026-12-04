@@ -24,10 +24,12 @@ private:
     PageMainMenu* m_mainMenu;
     PageSelectRole* m_selectRole;
     PageWorldMap* m_worldMap;
+    GameView* game = nullptr;
 
     GameView* m_currentGameView = nullptr;
 
     QString m_currentRole;
+    QString bgmPath = ":/assets/audio/bgm/startGame";
 
     void initPages();
     void switchPages();

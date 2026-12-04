@@ -42,6 +42,7 @@ protected:
     void initDebugAttack();
     void updateDebugHurt();
     void updateDebugAttack();
+    void calculateKnockback(Entity* attacker = nullptr);
 
     EntityStats stats;
     Animator animator;
@@ -56,12 +57,15 @@ protected:
     qreal gravity = 2000.0;
     qreal groundY = 650.0;
     qreal hitCooldownTimer = 0.0;
+    const qreal HIT_COOLDOWN_TIME = 0.2;
     qreal hurtStunTimer = 0.0;
+    const qreal HURT_STUN_TIME = 0.2;
     qreal knockbackTimer = 0.0;
     qreal knockbackSpeed = 0.0;
     qreal scaleFactor = 1.0;
     bool isOnGround = false;
     bool m_isDead = false;
+    bool m_isDashAttacking = false;
 
     QGraphicsRectItem* debugHurtBox = nullptr;
     QGraphicsRectItem* debugAttackBox = nullptr;

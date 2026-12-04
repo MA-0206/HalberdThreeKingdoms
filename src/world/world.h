@@ -71,6 +71,7 @@ private:
     void updateWaveSpawning(qreal dt);
     void checkWaveCleared();
     void preventRollback();
+    void playerHurtSfx();
 };
 
 #endif // WORLD_H

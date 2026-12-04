@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.19)
 project(HalberdThreeKingdoms LANGUAGES CXX)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Multimedia)
 
 qt_standard_project_setup()
 
@@ -39,17 +39,25 @@ qt_add_executable(HalberdThreeKingdoms
     assets/images/ui/characters/guanyu/guanyu.qrc
     src/ui/components/loadingwidget.h src/ui/components/loadingwidget.cpp
     src/entities/components/healthbaritem.h src/entities/components/healthbaritem.cpp
+    assets/audio/bgm/bgm.qrc
+    assets/audio/sfx/liubei/liubei.qrc
+    assets/audio/sfx/guanyu/guanyu.qrc
+    src/core/eventbus.h src/core/eventbus.cpp
+    src/core/soundmanager.h src/core/soundmanager.cpp
+    src/core/miniaudio_impl.cpp
 )
 
 target_link_libraries(HalberdThreeKingdoms
     PRIVATE
         Qt::Core
         Qt::Widgets
+        Qt::Multimedia
 )
 
 target_include_directories(HalberdThreeKingdoms PRIVATE
     src
-    src/third_party
+    src/third_party/json
+    src/third_party/miniaudio
     src/engine
     src/entities
     src/entities/components

@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/assets/audio/sfx/guanyu">
+        <file alias="attack1">guanyu_attack1.wav</file>
+        <file alias="attack2">guanyu_attack2.wav</file>
+        <file alias="attack3">guanyu_attack3.wav</file>
+        <file alias="hurt">guanyu_hurt.wav</file>
+    </qresource>
+</RCC>

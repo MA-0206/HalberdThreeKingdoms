@@ -23,13 +23,12 @@ public:
     static const int WINDOW_WIDTH = 1280;
     static const int WINDOW_HEIGHT = 720;
 
+protected:
+    // void closeEvent(QCloseEvent* event)override;
+
 private:
     Ui::MainWindow *ui;
     PageManager* m_pageManager;
-    // QString m_selectedCharacter = "liubei";
 
-    // void switchPage();
-    // void selectRole();
-    // void selectLevel();
 };
 #endif // MAINWINDOW_H

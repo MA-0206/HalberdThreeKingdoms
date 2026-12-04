@@ -11,8 +11,8 @@ Entity::Entity(QGraphicsItem* parent) : QGraphicsPixmapItem(parent)
 void Entity::tick(qreal dt)
 {
     if(hitCooldownTimer > 0.0) hitCooldownTimer -= dt;
-    if(knockbackTimer > 0.0) knockbackTimer -= dt;
     if(hurtStunTimer > 0.0) hurtStunTimer -= dt;
+    if(knockbackTimer > 0.0) knockbackTimer -= dt;
 
     stunManage(dt);
     updateState();
@@ -22,6 +22,10 @@ void Entity::tick(qreal dt)
 // Gravity design for jumping and landing
 void Entity::applyGravity(qreal dt, bool jumpPressed, qreal jumpSpeed)
 {
+    if(currentState == EntityState::Attack && isOnGround)
+    {
+        return;
+    }
     if(jumpPressed && (isOnGround || jumpCount < maxJumpCount))
     {
         speedY = 0.0;
@@ -53,7 +57,13 @@ void Entity::updateAnimation()
     case EntityState::Chase:  animator.play("chase"); break;
     case EntityState::Hurt:   animator.play("hurt"); break;
     case EntityState::Dead:   animator.play("dead"); break;
-    case EntityState::Attack: animator.play("attack" + QString::number(m_comboIndex)); break;
+    case EntityState::Attack:
+        if(m_isDashAttacking)
+        {
+            animator.play("attack_dash");
+        }else{
+            animator.play("attack" + QString::number(m_comboIndex)); break;
+        }
     default: break;
     }
     setScale(scaleFactor);
@@ -70,25 +80,15 @@ void Entity::updateAnimation()
 
 void Entity::takeDamage(int damage, Entity* attacker)
 {
-    if(m_isDead == true || hitCooldownTimer > 0)
+    if(m_isDead || hitCooldownTimer > 0)
     {
         return;
     }
     stats.runtime.hp -= damage;
-    hitCooldownTimer = 0.2;
-    hurtStunTimer = 0.2;
+    hitCooldownTimer = HIT_COOLDOWN_TIME;
+    hurtStunTimer = HURT_STUN_TIME;
 
-    if(attacker)
-    {
-        killer = attacker;
-        if(x()> attacker->x())
-        {
-            knockbackSpeed = 100;
-        }else{
-            knockbackSpeed = -100;
-        }
-        knockbackTimer = 0.2;
-    }
+    calculateKnockback(attacker);
 
     if(stats.runtime.hp <= 0)
     {
@@ -97,6 +97,27 @@ void Entity::takeDamage(int damage, Entity* attacker)
         onDeath(damage, attacker);
     }else{
         onHurt(damage, attacker);
+    }
+}
+
+void Entity::calculateKnockback(Entity* attacker)
+{
+    if(attacker)
+    {
+        killer = attacker;
+        qreal forceDir = x()> attacker->x()? 1.0 : -1.0;
+        knockbackSpeed = 200.0 * forceDir;
+        knockbackTimer = 0.2;
+        if(attacker->m_isDashAttacking)
+        {
+            knockbackSpeed = 1000.0 * forceDir;
+            knockbackTimer = 0.5;
+        }
+        if(attacker->m_comboIndex == 3)
+        {
+            knockbackSpeed = 1000.0 * forceDir;
+            knockbackTimer = 0.3;
+        }
     }
 }
 

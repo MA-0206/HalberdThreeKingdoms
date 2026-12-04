@@ -34,12 +34,10 @@
 }
 QPushButton:hover{
     border:2px solid #ffdd44;
-    box-shadow:0 0 12px #ffdd44;
     icon-size:190px 86px;
 }
 QPushButton:pressed{
     border:none;
-    box-shadow:none;
     icon-size:170px 74px;
 }</string>
    </property>

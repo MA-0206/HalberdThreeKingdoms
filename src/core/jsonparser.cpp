@@ -127,8 +127,9 @@ void JsonParser::parserEnemyConfig()
     {
         EnemyConfig config;
         config.name = QString::fromStdString(value.value<std::string>("name","unkown"));
-        config.maxHp = value.value<int>("maxHp",0.0);
-        config.expReward = value.value<int>("expReward",0.0);
+        config.maxHp = value.value<int>("maxHp",0);
+        config.expReward = value.value<int>("expReward",0);
+        config.attack = value.value<int>("attack",0);
         config.sightRange = value.value<qreal>("sightRange",0.0);
         config.attackRange = value.value<qreal>("attackRange",0.0);
         config.attackCD = value.value<qreal>("attackCD",0.0);
