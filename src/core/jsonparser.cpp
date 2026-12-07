@@ -92,7 +92,8 @@ void JsonParser::parserCharacterConfig()
         config.hpRegenPerSec = value.value<qreal>("hpRegenPerSec",0.0);
         config.mpGrowth = value.value<qreal>("mpGrowth",0.0);
         config.expGrowth = value.value<qreal>("expGrowth",0.0);
-        config.moveSpeed = value.value<qreal>("moveSpeed",0.0);
+        config.walkSpeed = value.value<qreal>("walkSpeed",0.0);
+        config.runSpeed = value.value<qreal>("runSpeed",0.0);
         config.jumpSpeed = value.value<qreal>("jumpSpeed",0.0);
         if(value.contains("animations"))
         {

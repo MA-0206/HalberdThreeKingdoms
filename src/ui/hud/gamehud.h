@@ -4,7 +4,7 @@
 #include <QWidget>
 #include <QPainter>
 #include <QPixmap>
-#include "entity.h"
+#include "EntityData.h"
 
 struct BarConfig{
     int x ,y, width,height;
@@ -27,11 +27,20 @@ protected:
 private:
     EntityStats m_stats;
     QPixmap m_avatar;
+    QPixmap m_staticHudPixmap;
+
+    QFont m_levelFont;
+    QFont m_textFont;
+    QFontMetrics* m_textMetrics = nullptr;
 
     void paintBackGround(QPainter* painter);
     void paintAvatar(QPainter* painter);
     void paintLevelText(QPainter*  painter);
-    void paintBarAndText(QPainter* painter, const BarConfig& config, float currentVal, float maxVal);
+    void updateStaticHud();
+    void initFont();
+    void paintBarBackground(QPainter* painter, const BarConfig& config);
+    void paintBarFillAndText(QPainter* painter, const BarConfig& config,
+                            float currentVal, float maxVal);
 
     BarConfig hpConfig = { 70, 15, 180, 15, Qt::darkRed, Qt::red };
     BarConfig mpConfig = {70, 32, 180, 15, Qt::darkBlue, QColor(30, 144, 255)};

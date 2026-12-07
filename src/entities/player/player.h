@@ -20,7 +20,8 @@ struct CharacterConfig{
     qreal hpRegenPerSec;
     qreal mpGrowth;
     qreal expGrowth;
-    qreal moveSpeed;
+    qreal walkSpeed;
+    qreal runSpeed;
     qreal jumpSpeed;
     int baseAttack;
     int attackGrowth;
@@ -63,6 +64,13 @@ private:
     qreal m_dashTimer = 0.0f;
     const qreal DASH_DURATION = 0.2f;
     const qreal DASH_SPEED = 600.0f;
+    qreal m_lastLeftPressTime = -1.0;
+    qreal m_lastRightPressTime = -1.0;
+    const qreal DOUBLE_CLICK_INTERVALS = 0.3;
+    qreal m_gameTime = 0.0;
+    int m_doubleTapDirection = 0;
+    int m_runDirection = 0;
+    qreal m_airSpeed = 0.0;
 
     void loadPlayerAssets();
     void initStats();

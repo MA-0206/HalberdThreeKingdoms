@@ -10,5 +10,6 @@
         <file alias="attack3">guanyu_attack3.png</file>
         <file alias="attack1">guanyu_attack1.png</file>
         <file alias="attack_dash">guanyu_attack_dash.png</file>
+        <file alias="walk">guanyu_walk.png</file>
     </qresource>
 </RCC>

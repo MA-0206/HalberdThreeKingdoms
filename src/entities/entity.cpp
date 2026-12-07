@@ -51,20 +51,21 @@ void Entity::updateAnimation()
 {
     switch(currentState)
     {
-    case EntityState::Idle:   animator.play("idle"); break;
-    case EntityState::Run:    animator.play("run"); break;
-    case EntityState::Jump:   animator.play("jump"); break;
-    case EntityState::Chase:  animator.play("chase"); break;
-    case EntityState::Hurt:   animator.play("hurt"); break;
-    case EntityState::Dead:   animator.play("dead"); break;
-    case EntityState::Attack:
-        if(m_isDashAttacking)
-        {
-            animator.play("attack_dash");
-        }else{
-            animator.play("attack" + QString::number(m_comboIndex)); break;
-        }
-    default: break;
+        case EntityState::Idle:   animator.play("idle"); break;
+        case EntityState::Walk:   animator.play("walk"); break;
+        case EntityState::Run:    animator.play("run"); break;
+        case EntityState::Jump:   animator.play("jump"); break;
+        case EntityState::Chase:  animator.play("chase"); break;
+        case EntityState::Hurt:   animator.play("hurt"); break;
+        case EntityState::Dead:   animator.play("dead"); break;
+        case EntityState::Attack:
+            if(m_isDashAttacking)
+            {
+                animator.play("attack_dash");
+            }else{
+                animator.play("attack" + QString::number(m_comboIndex)); break;
+            }
+        default: break;
     }
     setScale(scaleFactor);
     animator.update();

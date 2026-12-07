@@ -5,6 +5,7 @@
 
 enum class EntityState{
     Idle,
+    Walk,
     Run,
     Jump,
     Attack,

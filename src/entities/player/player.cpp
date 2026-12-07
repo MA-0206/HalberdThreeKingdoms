@@ -15,6 +15,8 @@ void Player::initStats()
 {
     maxJumpCount = 2;
     maxComboCount = 3;
+    m_airSpeed = myConfig.walkSpeed;
+
     stats.base.name   = myConfig.name;
     stats.base.maxHp  = myConfig.baseHp;
     stats.base.maxMp  = myConfig.baseMp;
@@ -52,8 +54,10 @@ void Player::update(qreal dt)
     if(currentState == EntityState::Dead)
     {
         applyGravity(dt, false, 0);
+        // m_gameTime = 0;
         return;
     }
+    m_gameTime += dt;
     resetAttack(dt);
     updateInputDebounce();
     handleMove(dt);
@@ -89,6 +93,23 @@ void Player::updateInputDebounce()
 
 void Player::handleInput(bool left, bool right, bool jump, bool attack)
 {
+    if(left && !isLeftPressed)
+    {
+        if(m_gameTime - m_lastLeftPressTime < DOUBLE_CLICK_INTERVALS)
+        {
+            m_doubleTapDirection = -1;
+        }
+        m_lastLeftPressTime = m_gameTime;
+    }
+    if(right && !isRightPressed)
+    {
+        if(m_gameTime - m_lastRightPressTime < DOUBLE_CLICK_INTERVALS)
+        {
+            m_doubleTapDirection = 1;
+        }
+        m_lastRightPressTime = m_gameTime;
+    }
+
     isLeftPressed = left;
     isRightPressed = right;
     isJumpPressed = jump;
@@ -96,7 +117,6 @@ void Player::handleInput(bool left, bool right, bool jump, bool attack)
     if(isAttackPressed && !lastAttackPressed)
     {
         isAttackBuffered = true;
-        // playerAttackSfx();
     }
     lastAttackPressed = isAttackPressed;
 }
@@ -116,7 +136,21 @@ void Player::handleMove(qreal dt)
         clampRolePos();
         return;
     }
-    qreal moveDistance = myConfig.moveSpeed * dt;
+
+    qreal currentSpeed = myConfig.walkSpeed;
+    if(currentState == EntityState::Run)
+    {
+        currentSpeed = myConfig.runSpeed;
+    }
+    if(currentState == EntityState::Walk)
+    {
+        currentSpeed = myConfig.walkSpeed;
+    }
+    if(currentState == EntityState::Jump)
+    {
+        currentSpeed = m_airSpeed;
+    }
+    qreal moveDistance = currentSpeed * dt;
 
     if(isRightPressed)
     {
@@ -138,7 +172,7 @@ void Player::advanceAttack(qreal dt)
     }
     else
     {
-        qreal moveDistance = myConfig.moveSpeed * dt;
+        qreal moveDistance = myConfig.runSpeed * dt;
         bool facingRight = (transform().m11() > 0);
         if (facingRight) {
             if (isRightPressed) {
@@ -229,7 +263,12 @@ void Player::handleAttackEnd()
     if(!isOnGround) {
         currentState = EntityState::Jump;
     } else if(isLeftPressed || isRightPressed) {
-        currentState = EntityState::Run;
+        if(m_airSpeed == myConfig.runSpeed)
+        {
+            currentState = EntityState::Run;
+        }else{
+            currentState = EntityState::Walk;
+        }
     } else {
         currentState = EntityState::Idle;
     }
@@ -328,6 +367,7 @@ void Player::updateState()
         }
         break;
     case EntityState::Idle:
+        m_airSpeed = myConfig.walkSpeed;
         if(isAttackBuffered)
         {
             startAttack();
@@ -339,7 +379,29 @@ void Player::updateState()
         }
         else if(isLeftPressed || isRightPressed)
         {
+            currentState = EntityState::Walk;
+        }
+        break;
+    case EntityState::Walk:
+        if(isAttackBuffered)
+        {
+            startAttack();
+            return;
+        }
+        if(!isOnGround)
+        {
+            currentState = EntityState::Jump;
+            m_airSpeed = myConfig.walkSpeed;
+            break;
+        }
+        if(m_doubleTapDirection != 0)
+        {
             currentState = EntityState::Run;
+            m_runDirection = m_doubleTapDirection;
+            m_doubleTapDirection = 0;
+        }else if(!isLeftPressed && !isRightPressed)
+        {
+            currentState = EntityState::Idle;
         }
         break;
     case EntityState::Run:
@@ -348,9 +410,15 @@ void Player::updateState()
             triggerDashAttack();
             return;
         }
+        if((m_runDirection ==1 && isLeftPressed) || (m_runDirection == -1 && isRightPressed))
+        {
+            currentState = EntityState::Idle;
+            m_runDirection = 0;
+        }
         if(!isOnGround)
         {
             currentState = EntityState::Jump;
+            m_airSpeed = myConfig.runSpeed;
         }
         else if(!isLeftPressed && !isRightPressed)
         {
@@ -363,11 +431,21 @@ void Player::updateState()
             startAttack();
             return;
         }
+        if(m_doubleTapDirection != 0)
+        {
+            m_airSpeed = myConfig.runSpeed;
+            m_doubleTapDirection = 0;
+        }
         if(isOnGround)
         {
             if(isLeftPressed || isRightPressed)
             {
-                currentState = EntityState::Run;
+                if(m_airSpeed == myConfig.runSpeed)
+                {
+                    currentState = EntityState::Run;
+                }else{
+                    currentState = EntityState::Walk;
+                }
             }
             else{
                 currentState = EntityState::Idle;

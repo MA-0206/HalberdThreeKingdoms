@@ -6,9 +6,6 @@
 void SoundManager::init()
 {
     ma_engine_config config = ma_engine_config_init();
-    // config.periodSizeInMilliseconds = 10;
-    // config.periodSizeInFrames = 512;
-    // config.sampleRate = 44100;
 
     if(m_engineInited) ma_engine_uninit(&m_engine);
 
@@ -31,6 +28,7 @@ void SoundManager::init()
     connect(m_cleanupTimer, &QTimer::timeout, this, &SoundManager::CleanupSfx);
     m_cleanupTimer->start(100);
     monitor();
+    audioInit();
 }
 
 void SoundManager::CleanupSfx()
@@ -68,6 +66,21 @@ void SoundManager::monitor()
             playBgm(*path);
         }
     });
+}
+
+void SoundManager::audioInit()
+{
+    m_bgmBaseVolumes[":/assets/audio/bgm/startGame"] = 0.8;
+
+    m_sfxBaseVolumes[":/assets/audio/sfx/liubei/attack1"] = 1.0;
+    m_sfxBaseVolumes[":/assets/audio/sfx/liubei/attack2"] = 1.0;
+    m_sfxBaseVolumes[":/assets/audio/sfx/liubei/attack3"] = 1.0;
+    m_sfxBaseVolumes[":/assets/audio/sfx/liubei/hurt"] = 1.0;
+
+    m_sfxBaseVolumes[":/assets/audio/sfx/guanyu/attack1"] = 1.0;
+    m_sfxBaseVolumes[":/assets/audio/sfx/guanyu/attack2"] = 1.0;
+    m_sfxBaseVolumes[":/assets/audio/sfx/guanyu/attack3"] = 1.0;
+    m_sfxBaseVolumes[":/assets/audio/sfx/guanyu/hurt"] = 1.0;
 }
 
 QByteArray SoundManager::readFile(const QString& path)
@@ -143,6 +156,11 @@ void SoundManager::playSfx(const QString& path)
             ma_decoder_uninit(&availableSlot->decoder);
         }
     }
+
+    qreal baseVol = m_sfxBaseVolumes.value(path,0.2);
+    qreal finalVol = baseVol * m_masterSfxVolume;
+    ma_sound_set_volume(&availableSlot->sound, finalVol);
+    ma_sound_start(&availableSlot->sound);
 }
 
 void SoundManager::playBgm(const QString& path)
@@ -163,7 +181,6 @@ void SoundManager::playBgm(const QString& path)
     bgmSlot->bgmData = readFile(path);
     if(bgmSlot->bgmData.isEmpty()) return;
 
-    // From the memory initialization decoder
     if(ma_decoder_init_memory(bgmSlot->bgmData.constData(), bgmSlot->bgmData.size(),
                                nullptr, &bgmSlot->decoder)!= MA_SUCCESS)
     {
@@ -171,7 +188,6 @@ void SoundManager::playBgm(const QString& path)
         return;
     }
 
-    // Initialize the sound and set it to loop playback
     if(ma_sound_init_from_data_source(&m_engine, &bgmSlot->decoder, 0,
                                        nullptr, &bgmSlot->sound)!= MA_SUCCESS)
     {
@@ -190,12 +206,6 @@ void SoundManager::deInit()
 {
     m_deIniting = true;
     if(m_cleanupTimer) m_cleanupTimer->stop();
-
-    // if(m_bgmInited)
-    // {
-    //     ma_sound_uninit(&m_bgmSound);
-    //     ma_decoder_uninit(&m_bgmDecoder);
-    // }
 
     for(SfxSlot* slot: m_sfxSlots)
     {
@@ -216,4 +226,21 @@ void SoundManager::deInit()
         ma_engine_uninit(&m_engine);
         m_engineInited =  false;
     }
+}
+
+void SoundManager::setBgmVolume(qreal vol)
+{
+    m_masterBgmVolume = vol;
+
+    if(m_sfxSlots[0]->inited && m_sfxSlots[0]->isPlaying)
+    {
+        QString path = m_sfxSlots[0]->currentBgmPath;
+        qreal finalVol = m_masterBgmVolume * m_bgmBaseVolumes.value(path, 0.2);
+        ma_sound_set_volume(&m_sfxSlots[0]->sound,finalVol);
+    }
+}
+
+void SoundManager::setSfxVolume(qreal vol)
+{
+    m_masterSfxVolume = vol;
 }

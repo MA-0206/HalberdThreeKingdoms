@@ -42,6 +42,7 @@ void GameView::initViewAppearance()
     view->setStyleSheet("border:none;");
     view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     view->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    view->setViewportUpdateMode(QGraphicsView::SmartViewportUpdate);
 
     view->setAlignment(Qt::AlignLeft|Qt::AlignTop);
 
@@ -181,6 +182,7 @@ void GameView::updateCamera(qreal dt)
 
 void GameView::keyPressEvent(QKeyEvent* event)
 {
+    // if(event->isAutoRepeat()) return;
     if(event->key()== Qt::Key_A || event->key()== Qt::Key_Left)
     {
         isLeftPressed = true;

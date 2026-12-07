@@ -14,7 +14,6 @@ struct SfxSlot{
     ma_decoder decoder{};
     bool isPlaying = false;
     bool inited = false;
-    // bool bgmInited = false;
     QString currentBgmPath;
     QByteArray bgmData;
 };
@@ -31,11 +30,14 @@ public:
     void init();
     void deInit();
     void loadCharacterSfx(const QString& characterName);
+    void setBgmVolume(qreal vol);
+    void setSfxVolume(qreal vol);
 private:
     SoundManager() = default;
 
-    void monitor();
     void CleanupSfx();
+    void monitor();
+    void audioInit();
     void playSfx(const QString& path);
     void playBgm(const QString& path);
     QByteArray readFile(const QString& path);
@@ -47,17 +49,14 @@ private:
     bool m_engineInited = false;
     bool m_deIniting = false;
 
-    // SFX
+    qreal m_masterBgmVolume = 0.6;
+    qreal m_masterSfxVolume = 0.5;
+
     QTimer* m_cleanupTimer;
     std::vector<SfxSlot*>m_sfxSlots;
     QHash<QString, QByteArray> m_sfxPool;
-
-    // BGM
-    // QByteArray m_bgmData;
-    // ma_decoder m_bgmDecoder{};
-    // ma_sound m_bgmSound{};
-    // QString m_currentBgmPath;
-    // bool m_bgmInited = false;
+    QHash<QString, qreal>m_sfxBaseVolumes;
+    QHash<QString, qreal>m_bgmBaseVolumes;
 };
 
 #endif // SOUNDMANAGER_H
