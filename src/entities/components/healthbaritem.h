@@ -16,7 +16,7 @@ public:
 private:
     qreal m_ratio;
     const int HEALTHWIDTH = 58;
-    const int HEALTHHEIGHT = 5;
+    const int HEALTHHEIGHT = 6;
 };
 
 #endif // HEALTHBARITEM_H

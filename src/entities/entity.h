@@ -14,7 +14,7 @@ public:
     qreal minXBound = 0.0;
     qreal maxXBound = 99999.0;
 
-    Entity* killer;
+    Entity* killer = nullptr;
     Faction faction = Faction::Neutral;
 
     virtual void update(qreal dt)= 0;
@@ -43,6 +43,7 @@ protected:
     void updateDebugHurt();
     void updateDebugAttack();
     void calculateKnockback(Entity* attacker = nullptr);
+    void floatingDamageText(int damage);
 
     EntityStats stats;
     Animator animator;

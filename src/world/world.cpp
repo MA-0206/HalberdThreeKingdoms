@@ -111,8 +111,12 @@ void World::initLevel(const QString& levelId)
 
 void World::updateBattleZone(qreal dt)
 {
+    if(m_battleZones.empty()) return;
     checkZoneTrigger();
+    if(m_currentZoneIndex < 0 || m_currentZoneIndex >= (int)m_battleZones.size()) return;
+
     if(!m_battleZones[m_currentZoneIndex].isTriggered || m_battleZones[m_currentZoneIndex].isCleared) return;
+
     if(m_battleZones[m_currentZoneIndex].waveIntervalTimer > 0.0)
     {
         m_battleZones[m_currentZoneIndex].waveIntervalTimer -= dt;

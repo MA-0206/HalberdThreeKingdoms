@@ -1,5 +1,6 @@
 #include "gameview.h"
 #include "jsonparser.h"
+#include "floatingtextitem.h"
 #include <QMessageBox>
 #include <qevent.h>
 
@@ -8,6 +9,23 @@ GameView::GameView(const QString& characterId, const QString& levelId,
 {
     init(characterId, levelId);
 
+}
+
+GameView::~GameView()
+{
+    for(auto token : m_eventTokens)
+    {
+        EventBus::getInstance().unsubscribe(EventType::ShowDamageText, token);
+    }
+    m_eventTokens.clear();
+
+    if(gameTimer && gameTimer->isActive())
+    {
+        gameTimer->stop();
+    }
+
+    delete world;
+    world = nullptr;
 }
 
 void GameView::init(const QString& characterId, const QString& levelId)
@@ -23,6 +41,7 @@ void GameView::init(const QString& characterId, const QString& levelId)
         QMessageBox::critical(this,"ERROR","the map sources is loading failed!");
         return;
     }
+    initFloatingDamageText();
 }
 
 // Initialization interface resources
@@ -42,7 +61,10 @@ void GameView::initViewAppearance()
     view->setStyleSheet("border:none;");
     view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     view->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+
+    // Reduce lagging
     view->setViewportUpdateMode(QGraphicsView::SmartViewportUpdate);
+    // view->setOptimizationFlags(QGraphicsView::DontSavePainterState | QGraphicsView::DontAdjustForAntialiasing);
 
     view->setAlignment(Qt::AlignLeft|Qt::AlignTop);
 
@@ -95,6 +117,25 @@ void GameView::initWorld(const QString& characterId, const QString& levelId)
     gameHud->setAvatar(world->getPlayer()->getConfig().avatarPath);
 }
 
+void GameView::initFloatingDamageText()
+{
+    auto token = EventBus::getInstance().subscribe(EventType::ShowDamageText,[this](void* data){
+        if(!data) return;
+        DamageEventData* dmgData = static_cast<DamageEventData*>(data);
+
+        QColor color = dmgData->isPlayerHurt ? Qt::white : QColor(255,215,0);
+
+        FloatingTextItem* textItem = new FloatingTextItem(
+            QString::number(dmgData->damage),
+            dmgData->x,
+            dmgData->y,
+            color
+            );
+        scene->addItem(textItem);
+    });
+    m_eventTokens.push_back(token);
+}
+
 void GameView::upDateGame()
 {
     if(!this->isActiveWindow())
@@ -108,15 +149,32 @@ void GameView::upDateGame()
         dt = 0.05;
     }
 
+    QElapsedTimer profiler;
+    profiler.start();
+
     world->update(dt, isLeftPressed, isRightPressed, isJumpPressed, isAttackPressed);
+    qint64 timeWorld = profiler.restart();
+
     auto& newEnemies = world->getPendingEnemies();
     for(Enemy* e:newEnemies)
     {
         scene->addItem(e);
     }
     world->clearPendingEnemies();
+    qint64 timeAddItem = profiler.restart();
+
     updateCamera(dt);
+    qint64 timeCamera = profiler.restart();
+
     gameHud->updateStats(world->getPlayer()->getStats());
+    qint64 timeHud = profiler.restart();
+
+    qint64 totalTime = timeWorld + timeAddItem + timeCamera + timeHud;
+    if(totalTime > 16 || timeWorld >4 || timeAddItem > 4 || timeCamera >4 || timeHud >4)
+    {
+        qDebug()<< "卡顿分析->总：" << totalTime << "ms | world逻辑:" << timeWorld <<"ms, 加怪："
+                 << timeAddItem  << "ms, 摄像机："<< timeCamera <<"ms, hud:" <<timeHud <<"ms";
+    }
 }
 
 // Initialize the health bar system

@@ -11,6 +11,7 @@
 #include <QMouseEvent>
 #include "world.h"
 #include "gamehud.h"
+#include "eventbus.h"
 
 class GameView : public QWidget
 {
@@ -18,6 +19,7 @@ class GameView : public QWidget
 public:
     explicit GameView(const QString& characterId, const QString& levelId,
                       QWidget *parent = nullptr);QString m_levelId;
+    ~GameView();
 
     void startGame();
 protected:
@@ -41,11 +43,13 @@ private:
     bool initLevel();
     void initWorld(const QString& characterId, const QString& levelId);
     void initGameHud();
+    void initFloatingDamageText();
 
 private:
     World* world;
     GameHud* gameHud;
     QElapsedTimer frameTimer;
+    std::vector<EventBus::Token> m_eventTokens;
 
     bool isLeftPressed = false;
     bool isRightPressed = false;

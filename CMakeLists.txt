@@ -45,6 +45,7 @@ qt_add_executable(HalberdThreeKingdoms
     src/core/eventbus.h src/core/eventbus.cpp
     src/core/soundmanager.h src/core/soundmanager.cpp
     src/core/miniaudio_impl.cpp
+    src/entities/components/floatingtextitem.h src/entities/components/floatingtextitem.cpp
 )
 
 target_link_libraries(HalberdThreeKingdoms

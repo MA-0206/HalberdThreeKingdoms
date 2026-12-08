@@ -11,11 +11,19 @@ namespace EventType {
     const std::string PlaySfx = "PlaySfx";
     const std::string PlayBgm = "PlayBgm";
     const std::string PlayHitSound = "PlayHitSound";
+    const std::string ShowDamageText = "ShowDamageText";
 }
 
-struct soundEventData{
+struct soundEventData {
     QString ownerName;
     QString actionName;
+};
+
+struct DamageEventData {
+    int damage;
+    qreal x;
+    qreal y;
+    bool isPlayerHurt;
 };
 
 class EventBus
@@ -27,14 +35,22 @@ public:
     }
 
     using Callback = std::function<void(void* data)>;
+    using Token = quint64;
 
-    void subscribe(const std::string& eventName, Callback callback);
+    Token subscribe(const std::string& eventName, Callback callback);
+    void unsubscribe(const std::string& eventName, Token token);
     void publish(const std::string& eventName, void* data = nullptr);
 
-
 private:
+    struct Listener {
+        Token token;
+        Callback callback;
+    };
+
     EventBus() = default;
-    std::map<std::string, std::vector<Callback>> m_listeners;
+
+    std::map<std::string, std::vector<Listener>> m_listeners;
+    Token m_nextToken = 1;
 };
 
 #endif // EVENTBUS_H

@@ -118,7 +118,7 @@ void SoundManager::playSfx(const QString& path)
         return;
     }
     SfxSlot* availableSlot = nullptr;
-    for(int i = 1; i<20; ++i)
+    for(int i = 1; i< (int)m_sfxSlots.size(); ++i)
     {
         if(!m_sfxSlots[i]->isPlaying)
         {
@@ -143,23 +143,27 @@ void SoundManager::playSfx(const QString& path)
 
     // Initialize the sound
     if(ma_decoder_init_memory(data.constData(), data.size(), nullptr,
-                               &availableSlot->decoder)== MA_SUCCESS)
+                               &availableSlot->decoder)!= MA_SUCCESS)
     {
-        if(ma_sound_init_from_data_source(&m_engine, &availableSlot->decoder,0,
-                                           nullptr, &availableSlot->sound)== MA_SUCCESS)
-        {
-            availableSlot->inited = true;
-            availableSlot->isPlaying = true;
-            ma_sound_set_looping(&availableSlot->sound,MA_FALSE);
-            ma_sound_start(&availableSlot->sound);
-        }else{
-            ma_decoder_uninit(&availableSlot->decoder);
-        }
+        qDebug()<<"the playSfx decoder inited failed"<< path;
+        return;
     }
+    if(ma_sound_init_from_data_source(&m_engine, &availableSlot->decoder,0,
+                                       nullptr, &availableSlot->sound)!= MA_SUCCESS)
+    {
+        ma_decoder_uninit(&availableSlot->decoder);
+        qDebug()<<"the playSfx sound inited failed"<< path;
+        return;
+    }
+
+    availableSlot->inited = true;
+    availableSlot->isPlaying = true;
+    ma_sound_set_looping(&availableSlot->sound,MA_FALSE);
 
     qreal baseVol = m_sfxBaseVolumes.value(path,0.2);
     qreal finalVol = baseVol * m_masterSfxVolume;
     ma_sound_set_volume(&availableSlot->sound, finalVol);
+
     ma_sound_start(&availableSlot->sound);
 }
 

@@ -1,5 +1,6 @@
 #include "entity.h"
 #include <QPainter>
+#include "eventbus.h"
 
 Entity::Entity(QGraphicsItem* parent) : QGraphicsPixmapItem(parent)
 {
@@ -86,6 +87,8 @@ void Entity::takeDamage(int damage, Entity* attacker)
         return;
     }
     stats.runtime.hp -= damage;
+    floatingDamageText(damage);
+
     hitCooldownTimer = HIT_COOLDOWN_TIME;
     hurtStunTimer = HURT_STUN_TIME;
 
@@ -99,6 +102,16 @@ void Entity::takeDamage(int damage, Entity* attacker)
     }else{
         onHurt(damage, attacker);
     }
+}
+
+void Entity::floatingDamageText(int damage)
+{
+    DamageEventData dmgData;
+    dmgData.damage = damage;
+    dmgData.x = x();
+    dmgData.y = y();
+    dmgData.isPlayerHurt = (faction == Faction::Player);
+    EventBus::getInstance().publish(EventType::ShowDamageText, &dmgData);
 }
 
 void Entity::calculateKnockback(Entity* attacker)

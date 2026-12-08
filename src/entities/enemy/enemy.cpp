@@ -12,10 +12,6 @@ void Enemy::update(qreal dt)
 {
     applyGravity(dt,false,0);
     handleAction(dt);
-    // if(m_healthBar)
-    // {
-    //     m_healthBar->setTransform(QTransform());
-    // }
 }
 
 // Load the animation of the minor monster
