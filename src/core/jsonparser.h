@@ -28,7 +28,7 @@ public:
     EnemyConfig getEnemyConfig(const QString& charId);
     PortraitConfig getPortraitConfig(const QString& charId);
     void loadLevel(const QString& levelName, QString& outLevelMap, qreal& outMapWidth,
-                   qreal& outMapHeight, std::vector<BattleZone>& outZones);
+                   qreal& outMapHeight, std::vector<BattleZone>& outZones, LevelType& outLevelType);
 private:
     JsonParser() = default;
 

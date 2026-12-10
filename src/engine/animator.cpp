@@ -48,7 +48,7 @@ void Animator::update()
 {
     if(currentAnimation.isNull() || finshed)
     {
-        qDebug()<<"current animation is null or the animaton is play finshed";
+        // qDebug()<<"current animation is null or the animaton is play finshed";
         return;
     }
 

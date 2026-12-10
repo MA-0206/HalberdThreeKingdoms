@@ -1,5 +1,7 @@
 <RCC>
     <qresource prefix="/assets/audio/bgm">
         <file alias="startGame">startGame.mp3</file>
+        <file alias="town_main">town_main.mp3</file>
+        <file alias="level_1">level_1.mp3</file>
     </qresource>
 </RCC>

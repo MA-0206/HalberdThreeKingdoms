@@ -1,6 +1,5 @@
 #include "gameview.h"
 #include "jsonparser.h"
-#include "floatingtextitem.h"
 #include <QMessageBox>
 #include <qevent.h>
 
@@ -24,6 +23,7 @@ GameView::~GameView()
         gameTimer->stop();
     }
 
+    clearFloatingTexts();
     delete world;
     world = nullptr;
 }
@@ -64,7 +64,7 @@ void GameView::initViewAppearance()
 
     // Reduce lagging
     view->setViewportUpdateMode(QGraphicsView::SmartViewportUpdate);
-    // view->setOptimizationFlags(QGraphicsView::DontSavePainterState | QGraphicsView::DontAdjustForAntialiasing);
+    view->setOptimizationFlags(QGraphicsView::DontSavePainterState | QGraphicsView::DontAdjustForAntialiasing);
 
     view->setAlignment(Qt::AlignLeft|Qt::AlignTop);
 
@@ -125,15 +125,47 @@ void GameView::initFloatingDamageText()
 
         QColor color = dmgData->isPlayerHurt ? Qt::white : QColor(255,215,0);
 
-        FloatingTextItem* textItem = new FloatingTextItem(
+        FloatingTextItem* textItem = acquireFloatingText();
+        textItem->start(
             QString::number(dmgData->damage),
             dmgData->x,
             dmgData->y,
             color
             );
-        scene->addItem(textItem);
     });
     m_eventTokens.push_back(token);
+}
+
+FloatingTextItem* GameView::acquireFloatingText()
+{
+    for(FloatingTextItem* floating : m_floatingTexts)
+    {
+        if(!floating->isActive())
+            return floating;
+    }
+
+    FloatingTextItem* floatText = new FloatingTextItem();
+    scene->addItem(floatText);
+    m_floatingTexts.push_back(floatText);
+    return floatText;
+}
+
+void GameView::updateFloatingTexts(qreal dt)
+{
+    for(FloatingTextItem* floating : m_floatingTexts)
+    {
+        floating->updateAnimation(dt);
+    }
+}
+
+void GameView::clearFloatingTexts()
+{
+    for(FloatingTextItem* floating : m_floatingTexts)
+    {
+        scene->removeItem(floating);
+        delete floating;
+    }
+    m_floatingTexts.clear();
 }
 
 void GameView::upDateGame()
@@ -166,6 +198,9 @@ void GameView::upDateGame()
     updateCamera(dt);
     qint64 timeCamera = profiler.restart();
 
+    updateFloatingTexts(dt);
+    qint64 timeFloat = profiler.restart();
+
     gameHud->updateStats(world->getPlayer()->getStats());
     qint64 timeHud = profiler.restart();
 
@@ -173,7 +208,7 @@ void GameView::upDateGame()
     if(totalTime > 16 || timeWorld >4 || timeAddItem > 4 || timeCamera >4 || timeHud >4)
     {
         qDebug()<< "卡顿分析->总：" << totalTime << "ms | world逻辑:" << timeWorld <<"ms, 加怪："
-                 << timeAddItem  << "ms, 摄像机："<< timeCamera <<"ms, hud:" <<timeHud <<"ms";
+                 << timeAddItem  << "ms, 摄像机："<< timeCamera <<"ms, Float:" << timeFloat <<"ms, hud:" <<timeHud <<"ms";
     }
 }
 
@@ -198,6 +233,8 @@ void GameView::startGame()
 void GameView::updateCamera(qreal dt)
 {
     qreal targetX = world->getPlayer()->x();
+    qreal targetY = world->getPlayer()->y();
+
     qreal halfScreen = view->width()/2;
 
     qreal camMinX = world->getCameraMinX();
@@ -226,15 +263,15 @@ void GameView::updateCamera(qreal dt)
         if(m_smoothTimer > 0.8)
         {
             m_isSmoothCamera = false;
-            view->centerOn(targetX,world->getPlayer()->y());
+            view->centerOn(targetX,targetY);
         }else{
             qreal currentCamX = view->mapToScene(view->viewport()->rect().center()).x();
             qreal lerpFactor = 1.0 - std::exp(SMOOTH_SPEED * dt);
             qreal nextX = currentCamX +  (targetX - currentCamX) * lerpFactor;
-            view->centerOn(nextX, world->getPlayer()->y());
+            view->centerOn(nextX, targetY);
         }
     }else{
-    view->centerOn(targetX, world->getPlayer()->y());
+    view->centerOn(targetX, targetY);
     }
 }
 

@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/assets/images/maps/level_map">
+        <file alias="town_main">town_main.png</file>
+    </qresource>
+</RCC>

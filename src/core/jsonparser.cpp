@@ -3,26 +3,26 @@
 #include <fstream>
 #include <QDebug>
 
-void JsonParser::loadLevel(const QString& levelName, QString& outLevelMap, qreal& outMapWidth,
-                           qreal& outMapHeight, std::vector<BattleZone>& outZones)
+namespace {
+
+void parserLevelMeta(const nlohmann::json& levelJson, QString& outLevelMap, qreal& outMapWidth,
+                        qreal& outMapHeight, LevelType& outLevelType)
 {
-    std::ifstream file(LEVEL_PATH + levelName.toStdString() + ".json");
-    if(!file.is_open())
-    {
-        qDebug()<< "the level:" << levelName << "load path open failed";
-        return;
-    }
-    nlohmann::json j;
-    file >> j;
+    outLevelMap = QString::fromStdString(levelJson.value<std::string>("levelMapPath",""));
+    outMapWidth = levelJson.value<qreal>("mapWidth",4000.0);
+    outMapHeight = levelJson.value<qreal>("mapHeight",400.0);
 
-    outLevelMap  = QString::fromStdString(j.value<std::string>("levelMapPath",""));
-    outMapWidth  = j.value<qreal>("mapWidth",4000.0);
-    outMapHeight = j.value<qreal>("mapHeight",400.0);
+    std::string levelType = levelJson.value<std::string>("levelType", "battle");
+    outLevelType = (levelType == "town") ? LevelType::Town : LevelType::Battle;
+}
 
+void parserLevelBattleZones(const nlohmann::json& levelJson, qreal& outMapWidth, qreal& outMapHeight,
+                           std::vector<BattleZone>& outZones)
+{
     outZones.clear();
-    if(j.contains("zones") && j["zones"].is_array())
+    if(levelJson.contains("zones") && levelJson["zones"].is_array())
     {
-        for(const auto& zonejson : j["zones"])
+        for(const auto& zonejson : levelJson["zones"])
         {
             BattleZone zone;
             zone.lockLeftX = zonejson.value<qreal>("lockLeftX",0.0);
@@ -57,12 +57,77 @@ void JsonParser::loadLevel(const QString& levelName, QString& outLevelMap, qreal
             outZones.push_back(zone);
         }
     }
+}
+
+}
+
+void JsonParser::loadLevel(const QString& levelName, QString& outLevelMap, qreal& outMapWidth,
+                           qreal& outMapHeight, std::vector<BattleZone>& outZones, LevelType& outLevelType)
+{
+    std::ifstream file(LEVEL_PATH + levelName.toStdString() + ".json");
+    if(!file.is_open())
+    {
+        qDebug()<< "the level:" << levelName << "load path open failed";
+        return;
+    }
+    nlohmann::json j;
+    file >> j;
+
+    parserLevelMeta(j, outLevelMap, outMapWidth, outMapHeight, outLevelType);
+    parserLevelBattleZones(j, outMapWidth, outMapHeight, outZones);
+
+    // outLevelMap  = QString::fromStdString(j.value<std::string>("levelMapPath",""));
+    // outMapWidth  = j.value<qreal>("mapWidth",4000.0);
+    // outMapHeight = j.value<qreal>("mapHeight",400.0);
+
+    // std::string levelType = j.value<std::string>("levelType", "battle");
+    // outLevelType = (levelType == "town") ? LevelType::Town : LevelType::Battle;
+
+    // outZones.clear();
+    // if(j.contains("zones") && j["zones"].is_array())
+    // {
+    //     for(const auto& zonejson : j["zones"])
+    //     {
+    //         BattleZone zone;
+    //         zone.lockLeftX = zonejson.value<qreal>("lockLeftX",0.0);
+    //         zone.lockRightX = zonejson.value<qreal>("lockRightX",outMapWidth);
+    //         qreal triggerX = zonejson.value<qreal>("triggerX",0.0);
+    //         zone.triggerBox = QRectF(triggerX, 0, 50, outMapHeight);
+
+    //         zone.isTriggered = false;
+    //         zone.isCleared = false;
+    //         zone.currentWaveIndex = 0;
+    //         zone.waveTimer = 0.0;
+    //         zone.waveIntervalTimer = 0.0;
+
+    //         if(zonejson.contains("waves") && zonejson["waves"].is_array())
+    //         {
+    //             for(const auto& wavejson : zonejson["waves"])
+    //             {
+    //                 WaveConfig wave;
+    //                 for(const auto& spawnjson : wavejson)
+    //                 {
+    //                     SpawnPoint sp;
+    //                     sp.x = spawnjson.value<qreal>("x", 0.0);
+    //                     sp.y = spawnjson.value<qreal>("y", 0.0);
+    //                     sp.delay = spawnjson.value<qreal>("delay",0.0);
+    //                     sp.hasSpawned = false;
+
+    //                     wave.spawnPoints.push_back(sp);
+    //                 }
+    //                 zone.waves.push_back(wave);
+    //             }
+    //         }
+    //         outZones.push_back(zone);
+    //     }
+    // }
     qDebug()<<"level:" << levelName << "is load successed! the fight area has:"<< outZones.size() ;
 }
 
 
 void JsonParser::loadAllConfigs()
 {
+    parserPortraitConfig();
     parserCharacterConfig();
     parserEnemyConfig();
 }
@@ -201,7 +266,7 @@ EnemyConfig JsonParser::getEnemyConfig(const QString& charId)
 
 PortraitConfig JsonParser::getPortraitConfig(const QString& charId)
 {
-    parserPortraitConfig();
+    // parserPortraitConfig();
     std::string id = charId.toStdString();
     if(m_portraits.find(id) != m_portraits.end())
     {

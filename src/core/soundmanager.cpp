@@ -71,6 +71,8 @@ void SoundManager::monitor()
 void SoundManager::audioInit()
 {
     m_bgmBaseVolumes[":/assets/audio/bgm/startGame"] = 0.8;
+    m_bgmBaseVolumes[":/assets/audio/bgm/town_main"] = 0.9;
+    m_bgmBaseVolumes[":/assets/audio/bgm/level_1"] = 0.8;
 
     m_sfxBaseVolumes[":/assets/audio/sfx/liubei/attack1"] = 1.0;
     m_sfxBaseVolumes[":/assets/audio/sfx/liubei/attack2"] = 1.0;
@@ -200,6 +202,11 @@ void SoundManager::playBgm(const QString& path)
     }
 
     ma_sound_set_looping(&bgmSlot->sound, MA_TRUE);
+
+    qreal baseVol = m_bgmBaseVolumes.value(path, 0.2);
+    qreal finalVol = baseVol * m_masterBgmVolume;
+    ma_sound_set_volume(&bgmSlot->sound, finalVol);
+
     ma_sound_start(&bgmSlot->sound);
     bgmSlot->inited = true;
     bgmSlot->isPlaying = true;

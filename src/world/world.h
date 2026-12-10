@@ -5,6 +5,11 @@
 #include"player.h"
 #include"enemy.h"
 
+enum class LevelType {
+    Battle,
+    Town
+};
+
 struct SpawnPoint {
     qreal x;
     qreal y;
@@ -52,6 +57,7 @@ private:
     std::vector<Enemy*> enemies;
     std::vector<Enemy*> pendingEnemies;
 
+    LevelType m_levelType = LevelType::Battle;
     QString m_levelMapPath;
 
     std::vector<BattleZone> m_battleZones;

@@ -12,16 +12,18 @@
 #include "world.h"
 #include "gamehud.h"
 #include "eventbus.h"
+#include "floatingtextitem.h"
 
 class GameView : public QWidget
 {
     Q_OBJECT
 public:
     explicit GameView(const QString& characterId, const QString& levelId,
-                      QWidget *parent = nullptr);QString m_levelId;
+                      QWidget *parent = nullptr);
     ~GameView();
 
     void startGame();
+    QString getLevelId() {return m_levelId;};
 protected:
     void keyPressEvent(QKeyEvent* event)override;
     void keyReleaseEvent(QKeyEvent* event)override;
@@ -35,6 +37,7 @@ private:
     QGraphicsPixmapItem* mapItem;
     QVBoxLayout* layout;
     QTimer* gameTimer;
+    QString m_levelId;
 
     void init(const QString& characterId, const QString& levelId);
     void initSystems();
@@ -43,13 +46,14 @@ private:
     bool initLevel();
     void initWorld(const QString& characterId, const QString& levelId);
     void initGameHud();
-    void initFloatingDamageText();
+
 
 private:
     World* world;
     GameHud* gameHud;
     QElapsedTimer frameTimer;
     std::vector<EventBus::Token> m_eventTokens;
+    std::vector<FloatingTextItem*> m_floatingTexts;
 
     bool isLeftPressed = false;
     bool isRightPressed = false;
@@ -59,10 +63,16 @@ private:
     qreal m_lastCamMaxX = 0.0;
     qreal m_smoothTimer = 0.0;
     bool m_isSmoothCamera = false;
+    qreal m_lastCameraX = 0.0;
+    qreal m_lastCameraY = 0.0;
 
     // The smaller the slope, the faster one goes down.
     const qreal SMOOTH_SPEED = -8.0;
 
+    void initFloatingDamageText();
+    FloatingTextItem* acquireFloatingText();
+    void updateFloatingTexts(qreal dt);
+    void clearFloatingTexts();
     void createPlayerItem();
     void upDateGame();
     void updateCamera(qreal dt);

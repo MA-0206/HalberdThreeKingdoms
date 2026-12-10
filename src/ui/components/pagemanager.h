@@ -24,16 +24,17 @@ private:
     PageMainMenu* m_mainMenu;
     PageSelectRole* m_selectRole;
     PageWorldMap* m_worldMap;
-    GameView* game = nullptr;
 
     GameView* m_currentGameView = nullptr;
 
     QString m_currentRole;
-    QString bgmPath = ":/assets/audio/bgm/startGame";
+    QString m_bgmPath = ":/assets/audio/bgm/startGame";
+    std::map<QString, QString> m_levelBgmMap;
 
+    void initLevelBgm();
     void initPages();
     void switchPages();
-    void startBattle(const QString& levelId);
+    void startLevel(const QString& levelId);
     void switchPageWithLoading(QWidget* targetPage);
 
 signals:

@@ -49,8 +49,8 @@ private:
     bool m_engineInited = false;
     bool m_deIniting = false;
 
-    qreal m_masterBgmVolume = 0.6;
-    qreal m_masterSfxVolume = 0.5;
+    qreal m_masterBgmVolume = 0.7;
+    qreal m_masterSfxVolume = 1.0;
 
     QTimer* m_cleanupTimer;
     std::vector<SfxSlot*>m_sfxSlots;

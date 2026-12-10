@@ -28,6 +28,8 @@ void World::update(qreal dt, bool left, bool right, bool jump, bool attack)
     player->handleInput(left, right, jump, attack);
     player->tick(dt);
 
+    if(m_levelType == LevelType::Town) return;
+
     for(Enemy* enemy:enemies)
     {
         if(enemy->getTarget()== nullptr || enemy->getTarget()->isDead())
@@ -106,7 +108,14 @@ void World::initLevel(const QString& levelId)
 {
     qDebug()<<"the initbattleZone is start";
     m_maxReachedX = player->x();
-    JsonParser::getInstance().loadLevel(levelId, m_levelMapPath, m_mapTotalWidth, m_mapTotalHeight, m_battleZones);
+    JsonParser::getInstance().loadLevel(levelId, m_levelMapPath, m_mapTotalWidth, m_mapTotalHeight,
+                                        m_battleZones, m_levelType);
+
+    if(m_levelType == LevelType::Town)
+    {
+        m_cameraMinX = 0.0;
+        m_cameraMaxX = m_mapTotalWidth;
+    }
 }
 
 void World::updateBattleZone(qreal dt)

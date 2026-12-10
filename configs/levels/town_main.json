@@ -1,0 +1,8 @@
+{
+    "name":"town_main",
+    "levelType":"town",
+    "levelMapPath":":/assets/images/maps/level_map/town_main",
+    "mapWidth":3100.0,
+    "mapHeight":720.0,
+    "zones":[]
+}
