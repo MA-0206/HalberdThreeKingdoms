@@ -36,6 +36,8 @@ private:
     void switchPages();
     void startLevel(const QString& levelId);
     void switchPageWithLoading(QWidget* targetPage);
+    void enterToWorldMap();
+    void returnTown();
 
 signals:
 };

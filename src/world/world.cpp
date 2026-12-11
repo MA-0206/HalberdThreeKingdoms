@@ -109,12 +109,15 @@ void World::initLevel(const QString& levelId)
     qDebug()<<"the initbattleZone is start";
     m_maxReachedX = player->x();
     JsonParser::getInstance().loadLevel(levelId, m_levelMapPath, m_mapTotalWidth, m_mapTotalHeight,
-                                        m_battleZones, m_levelType);
+                                        m_groundY, m_battleZones, m_levelType);
 
+    player->setGroundY(m_groundY);
+    m_cameraMinX = 0.0;
     if(m_levelType == LevelType::Town)
     {
-        m_cameraMinX = 0.0;
         m_cameraMaxX = m_mapTotalWidth;
+        player->minXBound = 0.0;
+        player->maxXBound = m_mapTotalWidth;
     }
 }
 
@@ -247,6 +250,7 @@ Enemy* World::spawnTestEnemy(qreal x, qreal y)
 {
     EnemyConfig enemyConfig = JsonParser::getInstance().getEnemyConfig("yellowscarf");
     Enemy* newEnemy = new Enemy(enemyConfig);
+    newEnemy->setGroundY(m_groundY);
     newEnemy->setPos(x,y - 200);
     newEnemy->minXBound = m_battleZones[m_currentZoneIndex].lockLeftX;
     newEnemy->maxXBound = m_battleZones[m_currentZoneIndex].lockRightX;

@@ -13,6 +13,7 @@
 #include "gamehud.h"
 #include "eventbus.h"
 #include "floatingtextitem.h"
+#include <QPushButton>
 
 class GameView : public QWidget
 {
@@ -23,13 +24,14 @@ public:
     ~GameView();
 
     void startGame();
-    QString getLevelId() {return m_levelId;};
+    QString getLevelId() const {return m_levelId;};
 protected:
-    void keyPressEvent(QKeyEvent* event)override;
-    void keyReleaseEvent(QKeyEvent* event)override;
-    void focusOutEvent(QFocusEvent* event)override;
-    bool eventFilter(QObject* watched,QEvent* event)override;
-    void changeEvent(QEvent* event)override;
+    void keyPressEvent(QKeyEvent* event) override;
+    void keyReleaseEvent(QKeyEvent* event) override;
+    void focusOutEvent(QFocusEvent* event) override;
+    bool eventFilter(QObject* watched,QEvent* event) override;
+    void changeEvent(QEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     QGraphicsScene* scene ;
@@ -66,6 +68,10 @@ private:
     qreal m_lastCameraX = 0.0;
     qreal m_lastCameraY = 0.0;
 
+    QPushButton* m_enterWorldMapButton = nullptr;
+    const int CORNER_BUTTON_MARGIN = 20;
+    const int CORNER_BUTTON_SIZE = 110;
+
     // The smaller the slope, the faster one goes down.
     const qreal SMOOTH_SPEED = -8.0;
 
@@ -76,6 +82,12 @@ private:
     void createPlayerItem();
     void upDateGame();
     void updateCamera(qreal dt);
+
+    void initEnterToWorldMap();
+    void positionCornerButton(QPushButton* button);
+
+signals:
+    void requestEnterToWorldMap();
 };
 
 #endif // GAMEVIEW_H

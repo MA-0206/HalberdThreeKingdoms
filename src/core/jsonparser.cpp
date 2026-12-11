@@ -6,11 +6,12 @@
 namespace {
 
 void parserLevelMeta(const nlohmann::json& levelJson, QString& outLevelMap, qreal& outMapWidth,
-                        qreal& outMapHeight, LevelType& outLevelType)
+                        qreal& outMapHeight, qreal& outGroundY, LevelType& outLevelType)
 {
     outLevelMap = QString::fromStdString(levelJson.value<std::string>("levelMapPath",""));
     outMapWidth = levelJson.value<qreal>("mapWidth",4000.0);
     outMapHeight = levelJson.value<qreal>("mapHeight",400.0);
+    outGroundY = levelJson.value<qreal>("groundY", 650.0);
 
     std::string levelType = levelJson.value<std::string>("levelType", "battle");
     outLevelType = (levelType == "town") ? LevelType::Town : LevelType::Battle;
@@ -61,8 +62,8 @@ void parserLevelBattleZones(const nlohmann::json& levelJson, qreal& outMapWidth,
 
 }
 
-void JsonParser::loadLevel(const QString& levelName, QString& outLevelMap, qreal& outMapWidth,
-                           qreal& outMapHeight, std::vector<BattleZone>& outZones, LevelType& outLevelType)
+void JsonParser::loadLevel(const QString& levelName, QString& outLevelMap, qreal& outMapWidth,qreal& outMapHeight,
+                           qreal& outGroundY, std::vector<BattleZone>& outZones, LevelType& outLevelType)
 {
     std::ifstream file(LEVEL_PATH + levelName.toStdString() + ".json");
     if(!file.is_open())
@@ -73,7 +74,7 @@ void JsonParser::loadLevel(const QString& levelName, QString& outLevelMap, qreal
     nlohmann::json j;
     file >> j;
 
-    parserLevelMeta(j, outLevelMap, outMapWidth, outMapHeight, outLevelType);
+    parserLevelMeta(j, outLevelMap, outMapWidth, outMapHeight, outGroundY, outLevelType);
     parserLevelBattleZones(j, outMapWidth, outMapHeight, outZones);
 
     // outLevelMap  = QString::fromStdString(j.value<std::string>("levelMapPath",""));

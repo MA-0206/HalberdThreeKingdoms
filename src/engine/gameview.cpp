@@ -42,6 +42,7 @@ void GameView::init(const QString& characterId, const QString& levelId)
         return;
     }
     initFloatingDamageText();
+    initEnterToWorldMap();
 }
 
 // Initialization interface resources
@@ -79,6 +80,50 @@ void GameView::initLayout()
 {
     layout->addWidget(view);
     layout->setContentsMargins(0,0,0,0);
+}
+
+void GameView::upDateGame()
+{
+    if(!this->isActiveWindow())
+    {
+        isLeftPressed = false;
+        isRightPressed = false;
+    }
+    qreal dt = frameTimer.restart()/1000.0;
+    if(dt > 0.05)
+    {
+        dt = 0.05;
+    }
+
+    QElapsedTimer profiler;
+    profiler.start();
+
+    world->update(dt, isLeftPressed, isRightPressed, isJumpPressed, isAttackPressed);
+    qint64 timeWorld = profiler.restart();
+
+    auto& newEnemies = world->getPendingEnemies();
+    for(Enemy* e:newEnemies)
+    {
+        scene->addItem(e);
+    }
+    world->clearPendingEnemies();
+    qint64 timeAddItem = profiler.restart();
+
+    updateCamera(dt);
+    qint64 timeCamera = profiler.restart();
+
+    updateFloatingTexts(dt);
+    qint64 timeFloat = profiler.restart();
+
+    gameHud->updateStats(world->getPlayer()->getStats());
+    qint64 timeHud = profiler.restart();
+
+    qint64 totalTime = timeWorld + timeAddItem + timeCamera + timeHud;
+    if(totalTime > 16 || timeWorld >4 || timeAddItem > 4 || timeCamera >4 || timeHud >4)
+    {
+        qDebug()<< "卡顿分析->总：" << totalTime << "ms | world逻辑:" << timeWorld <<"ms, 加怪："
+                 << timeAddItem  << "ms, 摄像机："<< timeCamera <<"ms, Float:" << timeFloat <<"ms, hud:" <<timeHud <<"ms";
+    }
 }
 
 // Turn the image into a physical object on stage
@@ -168,48 +213,29 @@ void GameView::clearFloatingTexts()
     m_floatingTexts.clear();
 }
 
-void GameView::upDateGame()
+void GameView::initEnterToWorldMap()
 {
-    if(!this->isActiveWindow())
-    {
-        isLeftPressed = false;
-        isRightPressed = false;
-    }
-    qreal dt = frameTimer.restart()/1000.0;
-    if(dt > 0.05)
-    {
-        dt = 0.05;
-    }
+    if(world->getLevelType()!= LevelType::Town) return;
 
-    QElapsedTimer profiler;
-    profiler.start();
+    m_enterWorldMapButton = new QPushButton(this);
+    m_enterWorldMapButton->setFixedSize(CORNER_BUTTON_SIZE, CORNER_BUTTON_SIZE);
+    m_enterWorldMapButton->setCursor(Qt::PointingHandCursor);
+    m_enterWorldMapButton->setStyleSheet(
+        "QPushButton { border-image:url(:/assets/images/ui/buttons/selectLevel);}"
+        "QPushButton:hover { border-image:url(:/assets/images/ui/buttons/selectLevel_hover);}"
+        );
 
-    world->update(dt, isLeftPressed, isRightPressed, isJumpPressed, isAttackPressed);
-    qint64 timeWorld = profiler.restart();
+    connect(m_enterWorldMapButton, &QPushButton::clicked, this, &GameView::requestEnterToWorldMap);
+    positionCornerButton(m_enterWorldMapButton);
+    m_enterWorldMapButton->raise();
+}
 
-    auto& newEnemies = world->getPendingEnemies();
-    for(Enemy* e:newEnemies)
-    {
-        scene->addItem(e);
-    }
-    world->clearPendingEnemies();
-    qint64 timeAddItem = profiler.restart();
-
-    updateCamera(dt);
-    qint64 timeCamera = profiler.restart();
-
-    updateFloatingTexts(dt);
-    qint64 timeFloat = profiler.restart();
-
-    gameHud->updateStats(world->getPlayer()->getStats());
-    qint64 timeHud = profiler.restart();
-
-    qint64 totalTime = timeWorld + timeAddItem + timeCamera + timeHud;
-    if(totalTime > 16 || timeWorld >4 || timeAddItem > 4 || timeCamera >4 || timeHud >4)
-    {
-        qDebug()<< "卡顿分析->总：" << totalTime << "ms | world逻辑:" << timeWorld <<"ms, 加怪："
-                 << timeAddItem  << "ms, 摄像机："<< timeCamera <<"ms, Float:" << timeFloat <<"ms, hud:" <<timeHud <<"ms";
-    }
+void GameView::positionCornerButton(QPushButton* button)
+{
+    if(!button) return;
+    int buttonX = width() - button->width() - CORNER_BUTTON_MARGIN;
+    int buttonY = height() - button->height() - CORNER_BUTTON_MARGIN;
+        button->move(buttonX, buttonY);
 }
 
 // Initialize the health bar system
@@ -348,6 +374,12 @@ void GameView::changeEvent(QEvent* event)
         }
     }
     QWidget::changeEvent(event);
+}
+
+void GameView::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    positionCornerButton(m_enterWorldMapButton);
 }
 
 bool GameView::eventFilter(QObject* watched,QEvent* event)

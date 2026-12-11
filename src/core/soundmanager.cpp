@@ -70,7 +70,7 @@ void SoundManager::monitor()
 
 void SoundManager::audioInit()
 {
-    m_bgmBaseVolumes[":/assets/audio/bgm/startGame"] = 0.8;
+    m_bgmBaseVolumes[":/assets/audio/bgm/startGame"] = 0.4;
     m_bgmBaseVolumes[":/assets/audio/bgm/town_main"] = 0.9;
     m_bgmBaseVolumes[":/assets/audio/bgm/level_1"] = 0.8;
 

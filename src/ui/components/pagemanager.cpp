@@ -57,20 +57,16 @@ void PageManager::switchPages()
     });
 
     connect(m_mainMenu, &PageMainMenu::requestStartGame, this, [=](){
-        // m_stack->setCurrentWidget(m_selectRole);
         switchPageWithLoading(m_selectRole);
     });
 
     connect(m_selectRole, &PageSelectRole::roleConfirmed, this, [=](const QString& roleName){
         m_currentRole = roleName;
         m_worldMap->setSelectedRole(m_currentRole);
-        // m_stack->setCurrentWidget(m_worldMap);
-        // switchPageWithLoading(m_worldMap);
-        startLevel("town_main");
+        startLevel(QStringLiteral("town_main"));
     });
 
     connect(m_worldMap, &PageWorldMap::requestReturnToMenu, this, [=](){
-        // m_stack->setCurrentWidget(m_mainMenu);
         switchPageWithLoading(m_mainMenu);
     });
 
@@ -78,6 +74,8 @@ void PageManager::switchPages()
     {
         startLevel(levelId);
     });
+
+    connect(m_worldMap, &PageWorldMap::requestReturnToTown, this , &PageManager::returnTown);
 }
 
 void PageManager::switchPageWithLoading(QWidget* targetPage)
@@ -111,5 +109,26 @@ void PageManager::startLevel(const QString& levelId)
     m_currentGameView = new GameView(m_currentRole,levelId);
     m_stack->addWidget(m_currentGameView);
     // m_stack->setCurrentWidget(m_currentGameView);
+
+    connect(m_currentGameView, &GameView::requestEnterToWorldMap, this, [=](){
+        enterToWorldMap();
+    });
+
     switchPageWithLoading(m_currentGameView);
+}
+
+void PageManager::enterToWorldMap()
+{
+    if(m_currentGameView != nullptr)
+    {
+        m_stack->removeWidget(m_currentGameView);
+        m_currentGameView->deleteLater();
+        m_currentGameView = nullptr;
+    }
+    switchPageWithLoading(m_worldMap);
+}
+
+void PageManager::returnTown()
+{
+    startLevel(QStringLiteral("town_main"));
 }

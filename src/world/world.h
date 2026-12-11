@@ -48,8 +48,10 @@ public:
     std::vector<Enemy*>& getPendingEnemies(){return pendingEnemies;}
     qreal getCameraMinX() const {return m_cameraMinX;}
     qreal getCameraMaxX() const {return m_cameraMaxX;}
+    qreal getGroundY() const {return m_groundY;}
     QString getLevelMapPath() const {return m_levelMapPath;}
     Player* getPlayer()const {return player;}
+    LevelType getLevelType() const {return m_levelType;}
     Enemy* spawnTestEnemy(qreal x, qreal y);
 
 private:
@@ -65,6 +67,7 @@ private:
 
     qreal m_mapTotalWidth = 1000.0;
     qreal m_mapTotalHeight = 0.0;
+    qreal m_groundY = 0.0;
 
     qreal m_cameraMinX = 0.0;;
     qreal m_cameraMaxX = 5000.0;

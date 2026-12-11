@@ -7,5 +7,9 @@
         <file alias="confirm_hover">selectRole_confirm_hover.png</file>
         <file alias="return">worldMap_return.png</file>
         <file alias="return_hover">worldMap_return_hover.png</file>
+        <file alias="selectLevel">town_selectLevel.png</file>
+        <file alias="selectLevel_hover">town_selectLevel_hover.png</file>
+        <file alias="returnTown">worldMap_returnTown.png</file>
+        <file alias="returnTown_hover">worldMap_returnTown_hover.png</file>
     </qresource>
 </RCC>

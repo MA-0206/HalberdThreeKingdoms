@@ -9,6 +9,12 @@ PageWorldMap::PageWorldMap(QWidget *parent)
     this->setAttribute(Qt::WA_StyledBackground, true);
     selectLevel();
     returnMainMenu();
+    initReturnToTown();
+}
+
+PageWorldMap::~PageWorldMap()
+{
+    delete ui;
 }
 
 void PageWorldMap::selectLevel()
@@ -18,6 +24,30 @@ void PageWorldMap::selectLevel()
     });
 }
 
+void PageWorldMap::initReturnToTown()
+{
+    m_returnToTown = new QPushButton(this);
+    m_returnToTown->setFixedSize(CORNER_BUTTON_SIZE, CORNER_BUTTON_SIZE);
+    m_returnToTown->setCursor(QCursor(Qt::PointingHandCursor));
+    m_returnToTown->setStyleSheet(
+        "QPushButton { border-image:url(:/assets/images/ui/buttons/returnTown);}"
+        "QPushButton:hover {border-image:url(:/assets/images/ui/buttons/returnTown_hover)}"
+        );
+
+    connect(m_returnToTown, &QPushButton::clicked, this, &PageWorldMap::requestReturnToTown);
+    positionCornerButton(m_returnToTown);
+    m_returnToTown->raise();
+}
+
+void PageWorldMap::positionCornerButton(QPushButton* button)
+{
+    if(!button) return;
+
+    int buttonX = width() - button->width() - CORNER_BUTTON_MARGIN;
+    int buttonY = height() - button->height() - CORNER_BUTTON_MARGIN;
+    button->move(buttonX, buttonY);
+}
+
 void PageWorldMap::returnMainMenu()
 {
     connect(ui->btn_backToMain, &QPushButton::clicked, this, [=](){
@@ -25,7 +55,8 @@ void PageWorldMap::returnMainMenu()
     });
 }
 
-PageWorldMap::~PageWorldMap()
+void PageWorldMap::resizeEvent(QResizeEvent* event)
 {
-    delete ui;
+    QWidget::resizeEvent(event);
+    positionCornerButton(m_returnToTown);
 }

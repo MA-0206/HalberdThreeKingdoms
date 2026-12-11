@@ -24,6 +24,7 @@ public:
     bool isDead() const {return m_isDead;}
     bool isStunned() const {return hurtStunTimer > 0.0;}
     bool canBeRemoved() const {return m_isDead && animator.isFinshed();}
+    qreal setGroundY(qreal value) {groundY = value;}
     virtual bool isAttackActive() const {return false;}
     virtual QRectF getAttackBox() const {return QRectF();}
     virtual QRectF getHurtBox() const;
