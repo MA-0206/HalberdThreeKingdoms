@@ -9,11 +9,13 @@
 #include <QElapsedTimer>
 #include <QFocusEvent>
 #include <QMouseEvent>
+#include <QPushButton>
+#include <QPropertyAnimation>
 #include "world.h"
 #include "gamehud.h"
 #include "eventbus.h"
 #include "floatingtextitem.h"
-#include <QPushButton>
+#include "settingspanel.h"
 
 class GameView : public QWidget
 {
@@ -24,6 +26,7 @@ public:
     ~GameView();
 
     void startGame();
+    void pauseGame();
     QString getLevelId() const {return m_levelId;};
 protected:
     void keyPressEvent(QKeyEvent* event) override;
@@ -57,6 +60,13 @@ private:
     std::vector<EventBus::Token> m_eventTokens;
     std::vector<FloatingTextItem*> m_floatingTexts;
 
+    QWidget* m_bottomCenterButtonBar = nullptr;
+    QPushButton* m_settingButton = nullptr;
+    SettingsPanel* m_settingsPanel = nullptr;
+    QPropertyAnimation* m_settingsButtonAnim = nullptr;
+
+    QPoint m_settingButtonPos;
+
     bool isLeftPressed = false;
     bool isRightPressed = false;
     bool isJumpPressed = false;
@@ -85,6 +95,11 @@ private:
 
     void initEnterToWorldMap();
     void positionCornerButton(QPushButton* button);
+
+    void initSettingsPanel();
+    void initBottomCenterButtonBar();
+    void positionBottomCenterButtonBar();
+    void openSettingsPanel();
 
 signals:
     void requestEnterToWorldMap();

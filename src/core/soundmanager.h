@@ -38,6 +38,7 @@ private:
     void CleanupSfx();
     void monitor();
     void audioInit();
+    void loadGeneralSfx();
     void playSfx(const QString& path);
     void playBgm(const QString& path);
     QByteArray readFile(const QString& path);

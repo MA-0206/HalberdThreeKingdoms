@@ -29,6 +29,7 @@ void SoundManager::init()
     m_cleanupTimer->start(100);
     monitor();
     audioInit();
+    loadGeneralSfx();
 }
 
 void SoundManager::CleanupSfx()
@@ -74,6 +75,8 @@ void SoundManager::audioInit()
     m_bgmBaseVolumes[":/assets/audio/bgm/town_main"] = 0.9;
     m_bgmBaseVolumes[":/assets/audio/bgm/level_1"] = 0.8;
 
+    m_sfxBaseVolumes[":/assets/audio/sfx/general/damage"] = 1.0;
+
     m_sfxBaseVolumes[":/assets/audio/sfx/liubei/attack1"] = 1.0;
     m_sfxBaseVolumes[":/assets/audio/sfx/liubei/attack2"] = 1.0;
     m_sfxBaseVolumes[":/assets/audio/sfx/liubei/attack3"] = 1.0;
@@ -94,6 +97,20 @@ QByteArray SoundManager::readFile(const QString& path)
         return QByteArray();
     }
     return file.readAll();
+}
+
+void SoundManager::loadGeneralSfx()
+{
+    QStringList actions = {"damage"};
+    for(const QString& action : actions)
+    {
+        QString path = SFX_AUDIO_PATH_PREFIX +"general/" + action;
+        QByteArray data = readFile(path);
+        if(!data.isEmpty())
+        {
+            m_sfxPool[path] = data;
+        }
+    }
 }
 
 void SoundManager::loadCharacterSfx(const QString& characterName)

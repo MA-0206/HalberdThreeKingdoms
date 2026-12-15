@@ -87,6 +87,7 @@ void Entity::takeDamage(int damage, Entity* attacker)
         return;
     }
     stats.runtime.hp -= damage;
+    damageSfx();
     floatingDamageText(damage);
 
     hitCooldownTimer = HIT_COOLDOWN_TIME;
@@ -102,6 +103,14 @@ void Entity::takeDamage(int damage, Entity* attacker)
     }else{
         onHurt(damage, attacker);
     }
+}
+
+void Entity::damageSfx()
+{
+    soundEventData data;
+    data.ownerName = "general";
+    data.actionName = "damage";
+    EventBus::getInstance().publish(EventType::PlaySfx, &data);
 }
 
 void Entity::floatingDamageText(int damage)

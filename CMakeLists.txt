@@ -47,6 +47,9 @@ qt_add_executable(HalberdThreeKingdoms
     src/core/miniaudio_impl.cpp
     src/entities/components/floatingtextitem.h src/entities/components/floatingtextitem.cpp
     assets/images/maps/level_map/town.qrc
+    src/ui/components/soundsettingspanel.h src/ui/components/soundsettingspanel.cpp
+    src/ui/components/settingspanel.h src/ui/components/settingspanel.cpp
+    assets/audio/sfx/general/generalSfx.qrc
 )
 
 target_link_libraries(HalberdThreeKingdoms

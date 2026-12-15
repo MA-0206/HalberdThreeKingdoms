@@ -19,24 +19,19 @@
   <widget class="QPushButton" name="btn_level1">
    <property name="geometry">
     <rect>
-     <x>500</x>
-     <y>440</y>
-     <width>301</width>
-     <height>191</height>
+     <x>570</x>
+     <y>500</y>
+     <width>161</width>
+     <height>101</height>
     </rect>
    </property>
    <property name="styleSheet">
     <string notr="true">QPushButton {
-		border: none;
-		background: transparent;
-		background-image:url( :/assets/images/ui/buttons/level_1);
-		background-repeat: no-repeat;
-		background-position: center;
-		background-size: contain;
+		border-image:url( :/assets/images/ui/buttons/level_1);
 }
 
 QPushButton:hover {
-		background-image:url(:/assets/images/ui/buttons/level1_hover);
+		border-image:url(:/assets/images/ui/buttons/level1_hover);
 }
 
 </string>

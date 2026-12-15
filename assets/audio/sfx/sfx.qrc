@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/assets/audio/sfx">
+        <file alias="damage">damage.wav</file>
+    </qresource>
+</RCC>

@@ -43,6 +43,8 @@ void GameView::init(const QString& characterId, const QString& levelId)
     }
     initFloatingDamageText();
     initEnterToWorldMap();
+    initSettingsPanel();
+    initBottomCenterButtonBar();
 }
 
 // Initialization interface resources
@@ -247,12 +249,74 @@ void GameView::initGameHud()
     gameHud->updateStats(world->getPlayer()->getStats());
 }
 
+void GameView::initSettingsPanel()
+{
+    m_settingsPanel = new SettingsPanel(this);
+
+    connect(m_settingsPanel, &SettingsPanel::opened, this, &GameView::pauseGame);
+    connect(m_settingsPanel, &SettingsPanel::closed, this, &GameView::startGame);
+    connect(m_settingsPanel, &SettingsPanel::returnToMapRequested, this, &GameView::requestEnterToWorldMap);
+}
+
+void GameView::initBottomCenterButtonBar()
+{
+    m_bottomCenterButtonBar = new QWidget(this);
+    m_bottomCenterButtonBar->setFixedSize(200, 60);
+
+    m_settingButton = new QPushButton(m_bottomCenterButtonBar);
+    m_settingButton->setFixedSize(50, 50);
+    m_settingButton->setCursor(Qt::PointingHandCursor);
+    m_settingButton->setStyleSheet(
+        "QPushButton {border-image:url(:/assets/images/ui/buttons/level_setting);}"
+        );
+    m_settingButton->installEventFilter(this);
+    connect(m_settingButton, &QPushButton::clicked, this, &GameView::openSettingsPanel);
+
+    m_settingsButtonAnim = new QPropertyAnimation(m_settingButton, "pos", this);
+    m_settingsButtonAnim->setDuration(150);
+    m_settingsButtonAnim->setEasingCurve(QEasingCurve::OutQuad);
+
+    int startX = (m_bottomCenterButtonBar->width() - m_settingButton->width())/2;
+    int startY = (m_bottomCenterButtonBar->height() - m_settingButton->height())/2;
+    m_settingButton->move(startX, startY);
+    m_settingButtonPos = QPoint(startX, startY);
+
+    positionBottomCenterButtonBar();
+}
+
+void GameView::positionBottomCenterButtonBar()
+{
+    if(!m_bottomCenterButtonBar) return;
+
+    int barX = (width() - m_bottomCenterButtonBar->width())/2;
+    int barY = height() - m_bottomCenterButtonBar->height() - 15;
+
+    m_bottomCenterButtonBar->move(barX, barY);
+    m_bottomCenterButtonBar->raise();
+}
+
+void GameView::openSettingsPanel()
+{
+    if(m_settingsPanel)
+    {
+        m_settingsPanel->showPanel();
+    }
+}
+
 void GameView::startGame()
 {
-    if(!gameTimer->isActive())
+    if(gameTimer && !gameTimer->isActive())
     {
         frameTimer.restart();
         gameTimer->start(16);
+    }
+}
+
+void GameView::pauseGame()
+{
+    if(gameTimer && gameTimer->isActive())
+    {
+        gameTimer->stop();
     }
 }
 
@@ -380,10 +444,30 @@ void GameView::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
     positionCornerButton(m_enterWorldMapButton);
+    positionBottomCenterButtonBar();
+    if(m_settingsPanel)
+    {
+        m_settingsPanel->setGeometry(rect());
+    }
 }
 
 bool GameView::eventFilter(QObject* watched,QEvent* event)
 {
+    if(watched == m_settingButton)
+    {
+        if(event->type() == QEvent::Enter)
+        {
+            m_settingsButtonAnim->stop();
+            m_settingsButtonAnim->setEndValue(m_settingButtonPos - QPoint(0, 5));
+            m_settingsButtonAnim->start();
+        }else if(event->type() == QEvent::Leave)
+        {
+            m_settingsButtonAnim->stop();
+            m_settingsButtonAnim->setEndValue(m_settingButtonPos);
+            m_settingsButtonAnim->start();
+        }
+    }
+
     if(watched == view && event->type()== QEvent::MouseButtonPress)
     {
         this->setFocus();
