@@ -1,12 +1,14 @@
 #include "player.h"
 #include "eventbus.h"
 #include "soundmanager.h"
+#include "jsonparser.h"
 
 Player::Player(CharacterConfig& config, QGraphicsItem* parent):Entity(parent),myConfig(config)
 {
     faction = Faction::Player;
     initStats();
     loadPlayerAssets();
+    initSkills();
     setZValue(11);
 }
 
@@ -22,11 +24,13 @@ void Player::initStats()
     stats.base.maxMp  = myConfig.baseMp;
     stats.base.maxExp = myConfig.baseExp;
     stats.base.attack = myConfig.baseAttack;
+    stats.base.defense = myConfig.baseDefense;
 
     stats.runtime.name = stats.base.name;
     stats.runtime.hp   = stats.base.maxHp;
     stats.runtime.mp   = stats.base.maxMp;
     stats.runtime.attack = stats.base.attack;
+    stats.runtime.defense = stats.base.defense;
 }
 
 // Load the sprite sheet and calculate the size
@@ -47,6 +51,26 @@ void Player::loadPlayerAssets()
     setOffset(-frameWidth/2.0, -frameHeight);
     setPos(50,450);
     SoundManager::getInstance().loadCharacterSfx(myConfig.name);
+}
+
+void Player::initSkills()
+{
+    for(const QString& skillId : myConfig.SkillSlots)
+    {
+        if(skillId.isEmpty())
+        {
+            continue;
+        }
+
+        SkillConfig skillconfig = JsonParser::getInstance().getSkillConfig(skillId);
+        if(skillconfig.id.isEmpty())
+        {
+            qDebug()<<"the skill id is Empty:"<< skillId;
+            continue;
+        }
+        m_skills[skillId] = std::make_unique<Skill>(skillconfig, this);
+        qDebug()<<"the skill is successed inited:"<< skillId;
+    }
 }
 
 void Player::update(qreal dt)
@@ -124,6 +148,11 @@ void Player::handleInput(bool left, bool right, bool jump, bool attack)
 // Player movement logic
 void Player::handleMove(qreal dt)
 {
+    if(currentState == EntityState::Casting)
+    {
+        clampRolePos();
+        return;
+    }
     if(currentState == EntityState::Attack && m_isDashAttacking)
     {
         updateDashAttack(dt);
@@ -366,6 +395,13 @@ void Player::updateState()
             return;
         }
         break;
+    case EntityState::Casting:
+        if(animator.isFinshed())
+        {
+            m_activeSkill = nullptr;
+            currentState = EntityState::Idle;
+        }
+        break;
     case EntityState::Idle:
         m_airSpeed = myConfig.walkSpeed;
         if(isAttackBuffered)
@@ -464,24 +500,6 @@ void Player::heal(int amount)
     }
 }
 
-void Player::replayMagic(int magic)
-{
-    stats.runtime.mp += magic;
-    if(stats.runtime.mp > stats.base.maxMp)
-    {
-        stats.runtime.mp = stats.base.maxMp;
-    }
-}
-
-void Player::deleteMagic(int magic)
-{
-    stats.runtime.mp -= magic;
-    if(stats.runtime.mp < 0)
-    {
-        stats.runtime.mp = 0;
-    }
-}
-
 void Player::addExp(int exp)
 {
 
@@ -512,7 +530,28 @@ void Player::upgradeState()
     stats.base.maxHp = stats.base.maxHp * myConfig.hpGrowth;
     stats.base.maxMp = stats.base.maxMp * myConfig.mpGrowth;
     stats.base.maxExp = stats.base.maxExp * myConfig.expGrowth;
+    stats.base.attack += myConfig.attackGrowth;
+    stats.base.defense += myConfig.defenseGrowth;
 
     stats.runtime.hp = stats.base.maxHp;
     stats.runtime.mp = stats.base.maxMp;
+    stats.runtime.attack = stats.base.attack;
+    stats.runtime.defense = stats.base.defense;
+}
+
+
+void Player::debugTryCastSkill1()
+{
+    if(currentState == EntityState::Dead ||
+        currentState == EntityState::Hurt ||
+        currentState == EntityState::Casting) return;
+
+    if(myConfig.SkillSlots.empty()) return;
+
+    Skill* skill = getSkill(myConfig.SkillSlots[0]);
+    if(skill == nullptr) return;
+    if(!skill->tryCast()) return;
+
+    m_activeSkill = skill;
+    currentState = EntityState::Casting;
 }

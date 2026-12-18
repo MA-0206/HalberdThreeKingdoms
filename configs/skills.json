@@ -1,0 +1,34 @@
+{
+    "guanyu_qinglongzhan":{
+        "name":"青龙斩",
+        "animationName":"attack3",
+        "mpCost":10,
+        "coolDown":2.0,
+        "isInterruptible":true,
+        "events": [
+            {
+                "frame":1,
+                "eventType":"SpawnEffect",
+                "effectId":"cyanRing",
+                "effectAttach":true,
+                "effectOffsetX":60.0,
+                "effectOffsetY":-80.0
+            },
+            {
+                "frame":3,
+                "eventType":"SpawnHitBox",
+                "damageMultiplier":1.8,
+                "hitBoxOffsetX":60.0,
+                "hitBoxOffsetY":-80.0,
+                "hitBoxWidth":150.0,
+                "hitBoxHeight":150.0,
+                "hitBoxDuration":0.1
+            },
+            {
+                "frame":1,
+                "eventType":"PlaySfx",
+                "sfxName":"attack3"
+            }
+        ]
+    }
+}

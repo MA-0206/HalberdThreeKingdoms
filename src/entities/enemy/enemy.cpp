@@ -43,10 +43,12 @@ void Enemy::initStats()
     stats.base.name = myConfig.name;
     stats.base.maxHp = myConfig.maxHp;
     stats.base.attack = myConfig.attack;
+    stats.base.defense = myConfig.defense;
 
     stats.runtime.name = stats.base.name;
     stats.runtime.hp = stats.base.maxHp;
     stats.runtime.attack = stats.base.attack;
+    stats.runtime.defense = stats.base.defense;
 
     patrolCenterX = x();
 }

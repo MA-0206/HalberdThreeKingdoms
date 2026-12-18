@@ -9,6 +9,7 @@ struct EnemyConfig{
     int maxHp;
     int expReward;
     int attack;
+    int defense;
     qreal sightRange;
     qreal attackRange;
     qreal attackCD;

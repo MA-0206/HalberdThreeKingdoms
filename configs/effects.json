@@ -1,0 +1,13 @@
+{
+    "cyanRing":{
+        "animName":"cyanRing",
+        "totalFrames":5,
+        "rows":1,
+        "cols":5,
+        "tickRate":3,
+        "loop":false,
+        "anchor":"center",
+        "zValue":50,
+        "scale":1.0
+    }
+}

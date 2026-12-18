@@ -388,10 +388,14 @@ void GameView::keyPressEvent(QKeyEvent* event)
         isAttackPressed = true;
         // qDebug()<<"is AttackPressed =true";
     }
+    if(event->key() == Qt::Key_Y)
+    {
+        world->getPlayer()->debugTryCastSkill1();
+    }
     if(event->key()== Qt::Key_H)
         world->getPlayer()->takeDamage(10, world->getPlayer());
     if(event->key()== Qt::Key_B)
-        world->getPlayer()->deleteMagic(20);
+        world->getPlayer()->spendMp(20);
 }
 
 void GameView::keyReleaseEvent(QKeyEvent* event)

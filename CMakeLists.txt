@@ -50,13 +50,14 @@ qt_add_executable(HalberdThreeKingdoms
     src/ui/components/soundsettingspanel.h src/ui/components/soundsettingspanel.cpp
     src/ui/components/settingspanel.h src/ui/components/settingspanel.cpp
     assets/audio/sfx/general/generalSfx.qrc
+    src/skills/SkillConfig.h
+    src/skills/skill.h src/skills/skill.cpp
 )
 
 target_link_libraries(HalberdThreeKingdoms
     PRIVATE
         Qt::Core
         Qt::Widgets
-        Qt::Multimedia
 )
 
 target_include_directories(HalberdThreeKingdoms PRIVATE
@@ -68,6 +69,7 @@ target_include_directories(HalberdThreeKingdoms PRIVATE
     src/entities/components
     src/entities/player
     src/entities/enemy
+    src/skills
     src/ui
     src/ui/components
     src/ui/screens

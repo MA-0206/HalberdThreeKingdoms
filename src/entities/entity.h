@@ -4,6 +4,7 @@
 #include <QGraphicsPixmapItem>
 #include "Animator.h"
 #include "EntityData.h"
+#include "skill.h"
 
 class Entity : public QGraphicsPixmapItem
 {
@@ -30,12 +31,17 @@ public:
     virtual QRectF getHurtBox() const;
 
     void tick(qreal dt);
-    void takeDamage(int damage, Entity* attacker = nullptr);
+    void tickSkills(qreal dt);
+    void takeDamage(int attack, Entity* attacker = nullptr);
+    void restoreMp(int amount);
+    void spendMp(int amount);
+    Skill* getSkill(const QString& skillId);
 protected:
     virtual void updateState() = 0;
     virtual void onHurt(int damage, Entity* attacker){}
     virtual void onDeath(int damage, Entity* attacker){}
 
+    void onAnimationFrameChanged(int newFrame, int oldFrame);
     void applyGravity(qreal dt, bool JumpPressed, qreal jumpSpeed);
     void updateAnimation();
     void stunManage(qreal dt);
@@ -70,6 +76,8 @@ protected:
     bool m_isDead = false;
     bool m_isDashAttacking = false;
 
+    std::map<QString, std::unique_ptr<Skill>> m_skills;
+    Skill* m_activeSkill = nullptr;
     QGraphicsRectItem* debugHurtBox = nullptr;
     QGraphicsRectItem* debugAttackBox = nullptr;
 };

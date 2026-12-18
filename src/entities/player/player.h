@@ -24,7 +24,10 @@ struct CharacterConfig{
     qreal runSpeed;
     qreal jumpSpeed;
     int baseAttack;
-    int attackGrowth;
+    qreal attackGrowth;
+    int baseDefense;
+    qreal defenseGrowth;
+    std::vector<QString> SkillSlots;
     std::map<QString,AnimationConfig> animations;
 };
 
@@ -40,9 +43,9 @@ public:
     QRectF getAttackBox() const override;
     void handleInput(bool left, bool right, bool jump, bool attack);
     void heal(int amount);
-    void replayMagic(int magic);
-    void deleteMagic(int magic);
     void addExp(int exp);
+
+    void debugTryCastSkill1();
 
 protected:
     void updateState() override;
@@ -74,6 +77,7 @@ private:
 
     void loadPlayerAssets();
     void initStats();
+    void initSkills();
     void resetAttack(qreal dt);
     void startAttack();
     void handleAttackEnd();
@@ -85,6 +89,7 @@ private:
     void triggerDashAttack();
     void updateDashAttack(qreal dt);
     void playerAttackSfx();
+
 };
 
 #endif // PLAYER_H

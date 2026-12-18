@@ -7,6 +7,21 @@ Entity::Entity(QGraphicsItem* parent) : QGraphicsPixmapItem(parent)
     setZValue(10);
     initDebugHurt();
     initDebugAttack();
+
+    animator.setFrameChangedCallback([this](int newFrame, int oldFrame){
+        onAnimationFrameChanged(newFrame, oldFrame);
+    });
+}
+
+void Entity::onAnimationFrameChanged(int newFrame, int oldFrame)
+{
+    Q_UNUSED(oldFrame);
+
+    if(m_activeSkill == nullptr || currentState != EntityState::Casting)
+    {
+        return;
+    }
+    m_activeSkill->onFrameEvent(newFrame);
 }
 
 void Entity::tick(qreal dt)
@@ -15,9 +30,18 @@ void Entity::tick(qreal dt)
     if(hurtStunTimer > 0.0) hurtStunTimer -= dt;
     if(knockbackTimer > 0.0) knockbackTimer -= dt;
 
+    tickSkills(dt);
     stunManage(dt);
     updateState();
     updateAnimation();
+}
+
+void Entity::tickSkills(qreal dt)
+{
+    for(auto& entry : m_skills)
+    {
+        entry.second->update(dt);
+    }
 }
 
 // Gravity design for jumping and landing
@@ -64,8 +88,15 @@ void Entity::updateAnimation()
             {
                 animator.play("attack_dash");
             }else{
-                animator.play("attack" + QString::number(m_comboIndex)); break;
+                animator.play("attack" + QString::number(m_comboIndex));
             }
+            break;
+        case EntityState::Casting:
+            if(m_activeSkill != nullptr)
+            {
+                animator.play(m_activeSkill->getConfig().animationName);
+            }
+            break;
         default: break;
     }
     setScale(scaleFactor);
@@ -80,15 +111,27 @@ void Entity::updateAnimation()
     updateDebugAttack();
 }
 
-void Entity::takeDamage(int damage, Entity* attacker)
+Skill* Entity::getSkill(const QString& skillId)
+{
+    auto found = m_skills.find(skillId);
+    if(found == m_skills.end())
+    {
+        return nullptr;
+    }
+    return found->second.get();
+}
+
+void Entity::takeDamage(int attack, Entity* attacker)
 {
     if(m_isDead || hitCooldownTimer > 0)
     {
         return;
     }
-    stats.runtime.hp -= damage;
+
+    int finalDamage = calcFinalDamage(attack, stats.runtime.defense);
+    stats.runtime.hp -= finalDamage;
     damageSfx();
-    floatingDamageText(damage);
+    floatingDamageText(finalDamage);
 
     hitCooldownTimer = HIT_COOLDOWN_TIME;
     hurtStunTimer = HURT_STUN_TIME;
@@ -99,9 +142,9 @@ void Entity::takeDamage(int damage, Entity* attacker)
     {
         stats.runtime.hp = 0;
         m_isDead = true;
-        onDeath(damage, attacker);
+        onDeath(finalDamage, attacker);
     }else{
-        onHurt(damage, attacker);
+        onHurt(finalDamage, attacker);
     }
 }
 
@@ -214,5 +257,23 @@ void Entity::updateDebugAttack()
         }else{
             debugAttackBox->setVisible(false);
         }
+    }
+}
+
+void Entity::restoreMp(int amount)
+{
+    stats.runtime.mp += amount;
+    if(stats.runtime.mp > stats.base.maxMp)
+    {
+        stats.runtime.mp = stats.base.maxMp;
+    }
+}
+
+void Entity::spendMp(int amount)
+{
+    stats.runtime.mp -= amount;
+    if(stats.runtime.mp < 0)
+    {
+        stats.runtime.mp = 0;
     }
 }

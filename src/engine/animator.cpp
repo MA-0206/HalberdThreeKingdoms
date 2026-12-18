@@ -41,6 +41,11 @@ void Animator::play(const QString& name)
         currentFrame = 0;
         timer = 0;
         finshed = false;
+
+        if(m_onFrameChanged)
+        {
+            m_onFrameChanged(0, -1);
+        }
     }
 }
 
@@ -53,6 +58,7 @@ void Animator::update()
     }
 
     const AnimationData& data = animations[currentAnimation];
+    int oldFrame = currentFrame;
     timer++;
     if(timer >= data.tickRate)
     {
@@ -63,6 +69,11 @@ void Animator::update()
             currentFrame = 0;
             finshed = true;
         }
+    }
+
+    if(currentFrame != oldFrame && m_onFrameChanged)
+    {
+        m_onFrameChanged(currentFrame, oldFrame);
     }
 }
 
