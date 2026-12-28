@@ -65,6 +65,7 @@ SkillEventType parserEventTypeFromString(const std::string& string)
     if(string == "SpawnHitBox") return SkillEventType::SpawnHitBox;
     if(string == "SpawnEffect") return SkillEventType::SpawnEffect;
     if(string == "PlaySfx") return SkillEventType::PlaySfx;
+    if(string == "SpawnProjectile") return SkillEventType::SpawnProjectile;
 
     qDebug()<<"the parserEventTypeFromString parser failed, unkown type:" << QString::fromStdString(string);
     return SkillEventType::PlaySfx;
@@ -97,6 +98,7 @@ void JsonParser::loadAllConfigs()
     parserEnemyConfig();
     parserSkillConfig();
     parserEffectConfig();
+    parserProjectileConfig();
 }
 
 void JsonParser::parserCharacterConfig()
@@ -244,6 +246,8 @@ void JsonParser::parserSkillConfig()
         config.mpCost = skillValue.value<int>("mpCost",0);
         config.coolDown = skillValue.value<qreal>("coolDown",0.0);
         config.isInterruptible = skillValue.value<bool>("isInterruptible",false);
+        config.isAirborne = skillValue.value<bool>("isAirborne",false);
+        config.dashDistance = skillValue.value<qreal>("dashDistance",0.0);
         if(skillValue.contains("events") && skillValue["events"].is_array())
         {
             for(const auto& events : skillValue["events"])
@@ -259,11 +263,17 @@ void JsonParser::parserSkillConfig()
                 skillEvent.hitBoxWidth = events.value<qreal>("hitBoxWidth",0.0);
                 skillEvent.hitBoxHeight = events.value<qreal>("hitBoxHeight",0.0);
                 skillEvent.hitBoxDuration = events.value<qreal>("hitBoxDuration",0.0);
+                skillEvent.knockbackSpeed = events.value<qreal>("knockbackSpeed",0.0);
+                skillEvent.knockbackDuration = events.value<qreal>("knockbackDuration",0.0);
 
                 skillEvent.effectId = QString::fromStdString(events.value<std::string>("effectId","unkownEffId"));
                 skillEvent.effectAttach = events.value<bool>("effectAttach",false);
                 skillEvent.effectOffsetX = events.value<qreal>("effectOffsetX",0.0);
                 skillEvent.effectOffsetY = events.value<qreal>("effectOffsetY",0.0);
+
+                skillEvent.projectileId = QString::fromStdString(events.value<std::string>("projectileId","unkownProId"));
+                skillEvent.projectileOffsetX = events.value<qreal>("projectileOffsetX",0.0);
+                skillEvent.projectileOffsetY = events.value<qreal>("projectileOffsetY",0.0);
 
                 skillEvent.sfxName = QString::fromStdString(events.value<std::string>("sfxName","unkownSfxName"));
 
@@ -304,6 +314,53 @@ void JsonParser::parserEffectConfig()
 
         m_effects[effectKey] = std::move(config);
         qDebug()<<"parserEffectConfig is sunccessed:"<< QString::fromStdString(effectKey);
+    }
+}
+
+void JsonParser::parserProjectileConfig()
+{
+    std::ifstream file(PROJECTILE_PATH);
+    if(!file.is_open())
+    {
+        qDebug()<<"JsonParser::parserProjectileConfig: the file open failed:" <<PROJECTILE_PATH;
+        return;
+    }
+
+    nlohmann::json j;
+    file >> j;
+    for(auto& [projectileKey, projectileValue]: j.items())
+    {
+        ProjectileConfig config;
+        config.id = QString::fromStdString(projectileKey);
+        config.animName = QString::fromStdString(projectileValue.value<std::string>("animName","unkownAnimName"));
+        config.totalFrames = projectileValue.value<int>("totalFrames",0);
+        config.rows = projectileValue.value<int>("rows",0);
+        config.cols = projectileValue.value<int>("cols",0);
+        config.tickRate = projectileValue.value<int>("tickRate",0);
+        config.loop = projectileValue.value<bool>("loop",false);
+        config.anchor = QString::fromStdString(projectileValue.value<std::string>("anchor","unkownanchor"));
+        config.zValue = projectileValue.value<int>("zValue",0);
+        config.scale = projectileValue.value<qreal>("scale",0.0);
+
+        config.speed = projectileValue.value<qreal>("speed",0.0);
+        config.startMoveFrame = projectileValue.value<int>("startMoveFrame",0);
+        config.explodeFrame = projectileValue.value<int>("explodeFrame",0);
+
+        config.hitBoxWidth = projectileValue.value<qreal>("hitBoxWidth",0.0);
+        config.hitBoxHeight = projectileValue.value<qreal>("hitBoxHeight",0.0);
+        config.hitBoxOffsetX = projectileValue.value<qreal>("hitBoxOffsetX",0.0);
+        config.hitBoxOffsetY = projectileValue.value<qreal>("hitBoxOffsetY",0.0);
+        config.damageMultiplier = projectileValue.value<qreal>("damageMultiplier",0.0);
+
+        config.knockbackSpeed = projectileValue.value<qreal>("knockbackSpeed",0.0);
+        config.knockbackDuration = projectileValue.value<qreal>("knockbackDuration",0.0);
+
+        config.explosionHitBoxWidth = projectileValue.value<qreal>("explosionHitBoxWidth",0.0);
+        config.explosionHitBoxHeight = projectileValue.value<qreal>("explosionHitBoxHeight",0.0);
+        config.explosionDamageMultiplier = projectileValue.value<qreal>("explosionDamageMultiplier",0.0);
+
+        m_projectiles[projectileKey] = std::move(config);
+        qDebug()<<"parserProjectileConfig is sunccessed:"<< QString::fromStdString(projectileKey);
     }
 }
 
@@ -366,4 +423,16 @@ EffectConfig JsonParser::getEffectConfig(const QString& charId)
     }
     qDebug()<<"the EffectConfig get failed:"<<charId;
     return EffectConfig();
+}
+
+ProjectileConfig JsonParser::getProjectileConfig(const QString& charId)
+{
+    std::string id = charId.toStdString();
+    if(m_projectiles.find(id) != m_projectiles.end())
+    {
+        qDebug()<<"getProjectileConfig is parser successed:" <<charId;
+        return m_projectiles[id];
+    }
+    qDebug()<<"the getProjectileConfig get failed:"<<charId;
+    return ProjectileConfig();
 }

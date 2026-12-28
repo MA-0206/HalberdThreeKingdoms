@@ -7,6 +7,7 @@
 enum class SkillEventType {
     SpawnHitBox,
     SpawnEffect,
+    SpawnProjectile,
     PlaySfx
 };
 
@@ -20,11 +21,17 @@ struct SkillEvent {
     qreal hitBoxWidth = 0.0;
     qreal hitBoxHeight = 0.0;
     qreal hitBoxDuration = 0.0;
+    qreal knockbackSpeed = 0.0;
+    qreal knockbackDuration = 0.0;
 
     QString effectId;
     bool effectAttach = false;
     qreal effectOffsetX = 0.0;
     qreal effectOffsetY = 0.0;
+
+    QString projectileId;
+    qreal projectileOffsetX = 0.0;
+    qreal projectileOffsetY = 0.0;
 
     QString sfxName;
 };
@@ -36,6 +43,8 @@ struct SkillConfig {
     int mpCost = 0;
     qreal coolDown = 0.0;
     bool isInterruptible = true;
+    bool isAirborne = false;
+    qreal dashDistance = 0.0;
     std::vector<SkillEvent> events;
 };
 

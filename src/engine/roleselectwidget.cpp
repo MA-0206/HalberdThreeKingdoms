@@ -19,7 +19,7 @@ void RoleSelectWidget::initImage()
     qDebug()<< "config.rows:"<< config.rows;
     qDebug()<< "config.cols:"<< config.cols;
     qDebug()<< "config.tickRate:"<< config.tickRate;
-    m_animator.addAnimation("hover", QPixmap(config.dynamicPath), config.totalFrames,
+    m_animator.addAnimation("hover", (config.dynamicPath), config.totalFrames,
                             config.rows, config.cols, config.tickRate);
     setPixmap(config.staticPath);
     setStyleSheet("border: 4px solid dimgray; border-radius:10px;");

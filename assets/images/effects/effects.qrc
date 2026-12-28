@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/assets/images/effects">
+        <file alias="AzureDragon">AzureDragon_youlongqqingxiao.png</file>
+    </qresource>
+</RCC>

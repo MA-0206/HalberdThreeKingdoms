@@ -1,28 +1,80 @@
 {
-    "guanyu_qinglongzhan":{
-        "name":"青龙斩",
-        "animationName":"attack3",
+    "liubei_mengyanji":{
+        "name":"猛焰击",
+        "animationName":"cast_mengyanji",
         "mpCost":10,
         "coolDown":2.0,
-        "isInterruptible":true,
+        "isInterruptible":false,
+        "isAirborne":true,
+        "dashDistance":0.0,
+        "events": [
+            {
+                "frame":15,
+                "eventType":"SpawnHitBox",
+                "damageMultiplier":2.0,
+                "hitBoxOffsetX":45.0,
+                "hitBoxOffsetY":-70.0,
+                "hitBoxWidth":100.0,
+                "hitBoxHeight":100.0,
+                "hitBoxDuration":0.1,
+                "knockbackSpeed":1000.0,
+                "knockbackDuration":0.3
+            },
+            {
+                "frame":5,
+                "eventType":"PlaySfx",
+                "sfxName":"attack3"
+            }
+        ]
+    },
+    "liubei_yanbaoluesha":{
+        "name":"焱爆掠杀",
+        "animationName":"cast_yanbaoluesha",
+        "mpCost":25,
+        "coolDown":4.0,
+        "isInterruptible":false,
+        "isAirborne":true,
+        "dashDistance":700.0,
         "events": [
             {
                 "frame":1,
-                "eventType":"SpawnEffect",
-                "effectId":"cyanRing",
-                "effectAttach":true,
-                "effectOffsetX":60.0,
-                "effectOffsetY":-80.0
+                "eventType":"SpawnHitBox",
+                "damageMultiplier":2.4,
+                "hitBoxOffsetX":5.0,
+                "hitBoxOffsetY":-70.0,
+                "hitBoxWidth":240.0,
+                "hitBoxHeight":150.0,
+                "hitBoxDuration":0.3,
+                "knockbackSpeed":280.0,
+                "knockbackDuration":0.25
             },
             {
-                "frame":3,
+                "frame":1,
+                "eventType":"PlaySfx",
+                "sfxName":"attack2"
+            }
+        ]
+    },
+    "guanyu_qinglongzhan":{
+        "name":"青龙斩",
+        "animationName":"cast_qinglongzhan",
+        "mpCost":10,
+        "coolDown":2.0,
+        "isInterruptible":false,
+        "isAirborne":false,
+        "dashDistance":0.0,
+        "events": [
+            {
+                "frame":1,
                 "eventType":"SpawnHitBox",
                 "damageMultiplier":1.8,
-                "hitBoxOffsetX":60.0,
-                "hitBoxOffsetY":-80.0,
-                "hitBoxWidth":150.0,
+                "hitBoxOffsetX":5.0,
+                "hitBoxOffsetY":-70.0,
+                "hitBoxWidth":180.0,
                 "hitBoxHeight":150.0,
-                "hitBoxDuration":0.1
+                "hitBoxDuration":0.1,
+                "knockbackSpeed":1000.0,
+                "knockbackDuration":0.3
             },
             {
                 "frame":1,
@@ -30,5 +82,41 @@
                 "sfxName":"attack3"
             }
         ]
+    },
+    "guanyu_youlongqingxiao":{
+        "name":"游龙清啸",
+        "animationName":"cast_youlongqingxiao",
+        "mpCost":30,
+        "coolDown":5.0,
+        "isInterruptible":true,
+        "isAirborne":true,
+        "dashDistance":0.0,
+        "events": [
+            {
+                "frame":3,
+                "eventType":"SpawnProjectile",
+                "projectileId":"AzureDragon",
+                "projectileOffsetX":0.0,
+                "projectileOffsetY":-120.0
+            },
+            {
+                "frame":3,
+                "eventType":"SpawnHitBox",
+                "damageMultiplier":4.0,
+                "hitBoxOffsetX":5.0,
+                "hitBoxOffsetY":-70.0,
+                "hitBoxWidth":150.0,
+                "hitBoxHeight":150.0,
+                "hitBoxDuration":0.5,
+                "knockbackSpeed":200.0,
+                "knockbackDuration":0.15
+            },
+            {
+                "frame":1,
+                "eventType":"PlaySfx",
+                "sfxName":"attack2"
+            }
+        ]
     }
+
 }

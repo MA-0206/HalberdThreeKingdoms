@@ -4,6 +4,9 @@
 #include<vector>
 #include"player.h"
 #include"enemy.h"
+#include "HitBox.h"
+#include "effectitem.h"
+#include "ProjectileConfig.h"
 
 enum class LevelType {
     Battle,
@@ -35,16 +38,21 @@ struct BattleZone {
     qreal waveIntervalTimer = 0.0;
 };
 
+class ProjectileItem;
+
 class World
 {
 public:
     World(const QString& characterId, const QString& levelId);
     ~World();
 
-    void update(qreal dt, bool left, bool right, bool jump, bool attack);
+    void update(qreal dt, bool left, bool right, bool jump, bool attack, const SkillKeyInput& skillInput);
     void checkCombat();
     void cleanUpDeadEnemies();
     void clearPendingEnemies(){pendingEnemies.clear();}
+    void spawnHitBox(const QRectF& box, int attack, Faction faction,
+                    Entity* attacker, qreal duration,
+                    qreal knockbackSpeed = 0.0, qreal knockbackDuration = 0.0);
     std::vector<Enemy*>& getPendingEnemies(){return pendingEnemies;}
     qreal getCameraMinX() const {return m_cameraMinX;}
     qreal getCameraMaxX() const {return m_cameraMaxX;}
@@ -52,12 +60,28 @@ public:
     QString getLevelMapPath() const {return m_levelMapPath;}
     Player* getPlayer()const {return player;}
     LevelType getLevelType() const {return m_levelType;}
+    const std::vector<Enemy*>& getEnemies() const {return enemies;}
+    const std::vector<HitBox>& getHitBox() const {return m_hitBoxes;}
+
+    const std::vector<EffectSpawnRequest>& getPendingEffect() const {return m_pendingEffects;}
+    void clearPendingEffects() {m_pendingEffects.clear();}
+    void requestSpawnEffect(const EffectSpawnRequest request) {m_pendingEffects.push_back(request);}
+
+    const std::vector<ProjectileItem*>& getPendingProjectile() const {return m_pendingProjectItems;}
+    void clearPendingProjectItem() {m_pendingProjectItems.clear();}
+    void spawnProjectileItems(const ProjectileConfig& config, Entity* owner,
+                                qreal startX, qreal startY, int direction);
+
     Enemy* spawnTestEnemy(qreal x, qreal y);
 
 private:
     Player* player;
     std::vector<Enemy*> enemies;
     std::vector<Enemy*> pendingEnemies;
+    std::vector<HitBox> m_hitBoxes;
+    std::vector<EffectSpawnRequest> m_pendingEffects;
+    std::vector<ProjectileItem*> m_projectileItems;
+    std::vector<ProjectileItem*> m_pendingProjectItems;
 
     LevelType m_levelType = LevelType::Battle;
     QString m_levelMapPath;
@@ -81,6 +105,8 @@ private:
     void checkWaveCleared();
     void preventRollback();
     void playerHurtSfx();
+    void updateHitBoxes(qreal dt);
+    void updateProjectiles(qreal dt);
 };
 
 #endif // WORLD_H

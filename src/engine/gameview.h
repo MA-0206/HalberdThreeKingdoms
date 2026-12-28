@@ -17,6 +17,9 @@
 #include "floatingtextitem.h"
 #include "settingspanel.h"
 
+class QGraphicsRectItem;
+class EffectItem;
+
 class GameView : public QWidget
 {
     Q_OBJECT
@@ -59,6 +62,7 @@ private:
     QElapsedTimer frameTimer;
     std::vector<EventBus::Token> m_eventTokens;
     std::vector<FloatingTextItem*> m_floatingTexts;
+    std::vector<EffectItem*> m_activeEffects;
 
     QWidget* m_bottomCenterButtonBar = nullptr;
     QPushButton* m_settingButton = nullptr;
@@ -85,6 +89,11 @@ private:
     // The smaller the slope, the faster one goes down.
     const qreal SMOOTH_SPEED = -8.0;
 
+    bool m_showHitBoxDebug = false;
+    std::vector<QGraphicsRectItem*> m_hitBoxDebugPool;
+
+    SkillKeyInput m_skillKeyInput;
+
     void initFloatingDamageText();
     FloatingTextItem* acquireFloatingText();
     void updateFloatingTexts(qreal dt);
@@ -101,6 +110,13 @@ private:
     void positionBottomCenterButtonBar();
     void openSettingsPanel();
 
+    void toggleHitBoxDebug();
+    void updateHitBoxDebug();
+
+    void processPendingEffects();
+    void updateActiveEffects();
+
+    void processPendingProjectiles();
 signals:
     void requestEnterToWorldMap();
 };

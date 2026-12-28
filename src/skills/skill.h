@@ -22,6 +22,9 @@ private:
 
     void excuteEvent(const SkillEvent& event);
     void excutePlaySfx(const SkillEvent& event);
+    void excuteHitBox(const SkillEvent& event);
+    void excuteSpawnEffect(const SkillEvent& event);
+    void excuteSpawnProjectile(const SkillEvent& event);
 
     SkillConfig m_config;
     Entity* m_caster = nullptr;

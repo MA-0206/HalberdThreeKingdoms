@@ -52,6 +52,13 @@ qt_add_executable(HalberdThreeKingdoms
     assets/audio/sfx/general/generalSfx.qrc
     src/skills/SkillConfig.h
     src/skills/skill.h src/skills/skill.cpp
+    src/world/HitBox.h
+    src/entities/effectitem.h src/entities/effectitem.cpp
+    src/core/animationframecache.h src/core/animationframecache.cpp
+    src/skills/SkillInput.h
+    assets/images/effects/effects.qrc
+    src/skills/ProjectileConfig.h
+    src/entities/components/projectileitem.h src/entities/components/projectileitem.cpp
 )
 
 target_link_libraries(HalberdThreeKingdoms

@@ -1,0 +1,35 @@
+{
+"AzureDragon": {
+        "animName": "AzureDragon",
+        "totalFrames": 42,
+        "rows": 6,
+        "cols": 8,
+        "tickRate": 3,
+        "loop": false,
+        "anchor": "center",
+        "zValue": 10,
+        "scale": 1.5,
+
+        "speed":800,
+        "startMoveFrame":21,
+        "explodeFrame":37,
+
+        "hitBoxWidth":150.0,
+        "hitBoxHeight":120.0,
+        "hitBoxOffsetX":5.0,
+        "hitBoxOffsetY":0.0,
+        "damageMultiplier":2.5,
+        
+        "knockbackSpeed":700.0,
+        "knockbackDuration":0.15,
+
+        "explosionHitBoxWidth":200.0,
+        "explosionHitBoxHeight":200.0,
+        "explosionDamageMultiplier":4.0
+    }
+}
+
+
+
+                
+     

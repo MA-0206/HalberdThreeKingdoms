@@ -11,6 +11,8 @@
         <file alias="attack3">liubei_attack3.png</file>
         <file alias="attack_dash">liubei_attack_dash.png</file>
         <file alias="walk">liubei_walk.png</file>
+        <file alias="cast_mengyanji">liubei_mengyanji.png</file>
+        <file alias="cast_yanbaoluesha">liubei_yanbaoluesha.png</file>
     </qresource>
     <qresource prefix="/new/prefix1"/>
 </RCC>

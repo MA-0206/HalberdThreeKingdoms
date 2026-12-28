@@ -7,7 +7,7 @@
 #include <functional>
 
 struct AnimationData {
-    QPixmap sheet;
+    std::shared_ptr<const std::vector<QPixmap>> frames;
     int totalFrames;
     int rows;
     int cols;
@@ -22,11 +22,11 @@ public:
     using FrameChangedCallback = std::function<void (int newFrame, int oldFrame)>;
 
     Animator();
-    void addAnimation(const QString& name, const QPixmap& sheet, int totalFrames, int rows,
+    void addAnimation(const QString& name, const QString& sheetPath, int totalFrames, int rows,
                       int cols, int tickRate);
     void play(const QString& name);
     void update();
-    QPixmap getCurrentPixmap()const;
+    const QPixmap getCurrentPixmap()const;
     bool isFinshed() const;
     int getFrameWidth() const;
     int getFrameHeight() const;
@@ -36,7 +36,7 @@ void setFrameChangedCallback(FrameChangedCallback callback){
     m_onFrameChanged = std::move(callback);
 }
 private:
-    QMap<QString,AnimationData>animations;
+    std::map<QString,AnimationData>animations;
     QString currentAnimation;
     int currentFrame;
     int timer;

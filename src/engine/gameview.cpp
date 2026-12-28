@@ -1,7 +1,11 @@
 #include "gameview.h"
 #include "jsonparser.h"
+#include "HitBox.h"
+#include "effectitem.h"
+#include "projectileitem.h"
 #include <QMessageBox>
 #include <qevent.h>
+#include <QGraphicsRectItem>
 
 GameView::GameView(const QString& characterId, const QString& levelId,
                    QWidget *parent): QWidget{parent}, m_levelId(levelId)
@@ -100,7 +104,7 @@ void GameView::upDateGame()
     QElapsedTimer profiler;
     profiler.start();
 
-    world->update(dt, isLeftPressed, isRightPressed, isJumpPressed, isAttackPressed);
+    world->update(dt, isLeftPressed, isRightPressed, isJumpPressed, isAttackPressed, m_skillKeyInput);
     qint64 timeWorld = profiler.restart();
 
     auto& newEnemies = world->getPendingEnemies();
@@ -111,20 +115,32 @@ void GameView::upDateGame()
     world->clearPendingEnemies();
     qint64 timeAddItem = profiler.restart();
 
+    processPendingEffects();
+    updateActiveEffects();
+    qint64 timeEffects = profiler.restart();
+
+    processPendingProjectiles();
+    qint64 timeProjectiles = profiler.restart();
+
     updateCamera(dt);
     qint64 timeCamera = profiler.restart();
 
     updateFloatingTexts(dt);
     qint64 timeFloat = profiler.restart();
 
+    updateHitBoxDebug();
+    qint64 boxDebug = profiler.restart();
+
     gameHud->updateStats(world->getPlayer()->getStats());
     qint64 timeHud = profiler.restart();
 
-    qint64 totalTime = timeWorld + timeAddItem + timeCamera + timeHud;
-    if(totalTime > 16 || timeWorld >4 || timeAddItem > 4 || timeCamera >4 || timeHud >4)
+    qint64 totalTime = timeWorld + timeAddItem + timeEffects+ timeCamera +timeFloat+boxDebug+ timeHud;
+    if(totalTime > 16 || timeWorld >4 || timeAddItem > 4 || timeEffects>4 || timeProjectiles || timeCamera >4 ||
+        timeFloat > 4|| boxDebug > 4||timeHud >4)
     {
         qDebug()<< "卡顿分析->总：" << totalTime << "ms | world逻辑:" << timeWorld <<"ms, 加怪："
-                 << timeAddItem  << "ms, 摄像机："<< timeCamera <<"ms, Float:" << timeFloat <<"ms, hud:" <<timeHud <<"ms";
+                 << timeAddItem  <<"ms, Effect:"<< timeEffects <<"ms, Projectiles:"<< timeProjectiles<<  "ms, 摄像机："<< timeCamera <<"ms, Float:" << timeFloat <<
+            "ms, boxDebug:"<<boxDebug << "ms, hud:" <<timeHud <<"ms";
     }
 }
 
@@ -158,6 +174,9 @@ void GameView::initWorld(const QString& characterId, const QString& levelId)
     world = new World(characterId, levelId);
     scene->addItem(world->getPlayer());
     view->centerOn(world->getPlayer());
+
+    const auto& skillSlots = world->getPlayer()->getConfig().SkillSlots;
+    m_skillKeyInput.slotPressed.resize(skillSlots.size(), false);
 
     gameHud = new GameHud(this);
     initGameHud();
@@ -320,6 +339,58 @@ void GameView::pauseGame()
     }
 }
 
+void GameView::processPendingEffects()
+{
+    const std::vector<EffectSpawnRequest>& pendingEffects = world->getPendingEffect();
+    for(const EffectSpawnRequest& request : pendingEffects)
+    {
+        EffectConfig config = JsonParser::getInstance().getEffectConfig(request.effectId);
+        if(config.id.isEmpty())
+        {
+            qDebug()<<"GameView:processPendingEffects:effect config not found" <<  request.effectId;
+            continue;
+        }
+        EffectItem* effect = new EffectItem(config);
+        if(request.attach && request.attachEntity != nullptr)
+        {
+            effect->setPos(request.x, request.y);
+            effect->setParentItem(request.attachEntity);
+        }else{
+            effect->setPos(request.x, request.y);
+            scene->addItem(effect);
+        }
+        m_activeEffects.push_back(effect);
+    }
+    world->clearPendingEffects();
+}
+
+void GameView::updateActiveEffects()
+{
+    for(auto iter = m_activeEffects.begin(); iter != m_activeEffects.end();)
+    {
+        EffectItem* effect = *iter;
+        effect->tick();
+
+        if(effect->isFinished())
+        {
+            delete effect;
+            iter = m_activeEffects.erase(iter);
+        }else{
+            ++iter;
+        }
+    }
+}
+
+void GameView::processPendingProjectiles()
+{
+    const std::vector<ProjectileItem*>& projectile = world->getPendingProjectile();
+    for(ProjectileItem* p : projectile)
+    {
+        scene->addItem(p);
+    }
+    world->clearPendingProjectItem();
+}
+
 void GameView::updateCamera(qreal dt)
 {
     qreal targetX = world->getPlayer()->x();
@@ -367,6 +438,12 @@ void GameView::updateCamera(qreal dt)
 
 void GameView::keyPressEvent(QKeyEvent* event)
 {
+    if(event->key() == Qt::Key_F1)
+    {
+        toggleHitBoxDebug();
+        return;
+    }
+
     // if(event->isAutoRepeat()) return;
     if(event->key()== Qt::Key_A || event->key()== Qt::Key_Left)
     {
@@ -388,14 +465,18 @@ void GameView::keyPressEvent(QKeyEvent* event)
         isAttackPressed = true;
         // qDebug()<<"is AttackPressed =true";
     }
-    if(event->key() == Qt::Key_Y)
+    if(event->key() == Qt::Key_Y && m_skillKeyInput.slotPressed.size() > 0)
     {
-        world->getPlayer()->debugTryCastSkill1();
+        m_skillKeyInput.slotPressed[0] = true;
+    }
+    if(event->key() == Qt::Key_U && m_skillKeyInput.slotPressed.size() > 1)
+    {
+        m_skillKeyInput.slotPressed[1] = true;
     }
     if(event->key()== Qt::Key_H)
         world->getPlayer()->takeDamage(10, world->getPlayer());
     if(event->key()== Qt::Key_B)
-        world->getPlayer()->spendMp(20);
+        world->getPlayer()->restoreMp(20);
 }
 
 void GameView::keyReleaseEvent(QKeyEvent* event)
@@ -420,6 +501,70 @@ void GameView::keyReleaseEvent(QKeyEvent* event)
     {
         isAttackPressed = false;
         // qDebug()<<"is AttackPressed = false";
+    }
+    if(event->key() == Qt::Key_Y && m_skillKeyInput.slotPressed.size() > 0)
+    {
+        m_skillKeyInput.slotPressed[0] = false;
+    }
+    if(event->key() == Qt::Key_U && m_skillKeyInput.slotPressed.size() > 1)
+    {
+        m_skillKeyInput.slotPressed[1] = false;
+    }
+}
+
+void GameView::toggleHitBoxDebug()
+{
+    m_showHitBoxDebug = !m_showHitBoxDebug;
+
+    if(!m_showHitBoxDebug)
+    {
+        for(QGraphicsRectItem* debugRect : m_hitBoxDebugPool)
+        {
+            debugRect->setVisible(false);
+        }
+    }
+}
+
+void GameView::updateHitBoxDebug()
+{
+    if(world)
+    {
+        if(world->getPlayer())
+        {
+            world->getPlayer()->setDebugBoxesVisible(m_showHitBoxDebug);
+        }
+        for(auto* enemy : world->getEnemies())
+        {
+            enemy->setDebugBoxesVisible(m_showHitBoxDebug);
+        }
+    }
+
+    if(!m_showHitBoxDebug) return;
+
+    const std::vector<HitBox>& boxes = world->getHitBox();
+    const int boxCount = static_cast<int>(boxes.size());
+
+    while(static_cast<int>(m_hitBoxDebugPool.size()) < boxCount)
+    {
+        QGraphicsRectItem* debugRect = new QGraphicsRectItem();
+        debugRect->setPen(QPen(Qt::magenta, 2));
+        debugRect->setBrush(Qt::NoBrush);
+        debugRect->setZValue(150);
+        debugRect->setZValue(false);
+        scene->addItem(debugRect);
+        m_hitBoxDebugPool.push_back(debugRect);
+    }
+
+    for(int index = 0; index < static_cast<int>(m_hitBoxDebugPool.size()); ++index)
+    {
+        QGraphicsRectItem* debugRect = m_hitBoxDebugPool[index];
+        if(index < boxCount)
+        {
+            debugRect->setRect(boxes[index].box);
+            debugRect->setVisible(true);
+        }else{
+            debugRect->setVisible(false);
+        }
     }
 }
 

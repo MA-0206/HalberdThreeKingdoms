@@ -41,7 +41,7 @@ void Player::loadPlayerAssets()
     {
         QString animName = pair.first;
         const AnimationConfig& cfg = pair.second;
-        animator.addAnimation(animName ,QPixmap(path + animName), cfg.totalFrames,
+        animator.addAnimation(animName ,(path + animName), cfg.totalFrames,
                               cfg.rows, cfg.cols, cfg.tickRate);
     }
 
@@ -71,6 +71,7 @@ void Player::initSkills()
         m_skills[skillId] = std::make_unique<Skill>(skillconfig, this);
         qDebug()<<"the skill is successed inited:"<< skillId;
     }
+    m_skillSlotStates.resize(myConfig.SkillSlots.size());
 }
 
 void Player::update(qreal dt)
@@ -85,8 +86,11 @@ void Player::update(qreal dt)
     resetAttack(dt);
     updateInputDebounce();
     handleMove(dt);
-    applyGravity(dt,jumpTrigger,myConfig.jumpSpeed);
 
+    if(!isAirBorneCasting())
+    {
+        applyGravity(dt,jumpTrigger,myConfig.jumpSpeed);
+    }
 }
 
 void Player::resetAttack(qreal dt)
@@ -115,7 +119,8 @@ void Player::updateInputDebounce()
     wasJumpPressed = isJumpPressed;
 }
 
-void Player::handleInput(bool left, bool right, bool jump, bool attack)
+void Player::handleInput(bool left, bool right, bool jump, bool attack,
+                        const SkillKeyInput& skillInput)
 {
     if(left && !isLeftPressed)
     {
@@ -143,6 +148,20 @@ void Player::handleInput(bool left, bool right, bool jump, bool attack)
         isAttackBuffered = true;
     }
     lastAttackPressed = isAttackPressed;
+
+    for(size_t slotIndex = 0; slotIndex < m_skillSlotStates.size(); ++slotIndex)
+    {
+        bool pressed = (slotIndex < skillInput.slotPressed.size())?
+                        skillInput.slotPressed[slotIndex] :
+                           false;
+        SkillSlotState& state = m_skillSlotStates[slotIndex];
+        state.isPressed = pressed;
+        if(pressed && !state.wasPressed)
+        {
+            state.isBuffered = true;
+        }
+        state.wasPressed = pressed;
+    }
 }
 
 // Player movement logic
@@ -150,6 +169,16 @@ void Player::handleMove(qreal dt)
 {
     if(currentState == EntityState::Casting)
     {
+        if(m_skillDashRemainingDistance > 0.0 && m_skillDashSpeed > 0.0)
+        {
+            qreal moveThisFrame = m_skillDashSpeed * dt;
+            if(moveThisFrame > m_skillDashRemainingDistance)
+            {
+                moveThisFrame = m_skillDashRemainingDistance;
+            }
+            setX(x() + moveThisFrame * m_skillDashDirection);
+            m_skillDashRemainingDistance -= moveThisFrame;
+        }
         clampRolePos();
         return;
     }
@@ -217,19 +246,6 @@ void Player::advanceAttack(qreal dt)
     }
 }
 
-void Player::clampRolePos()
-{
-    qreal halfWidth = 60;
-    if(x() - halfWidth < minXBound)
-    {
-        setX(minXBound + halfWidth);
-    }
-    if(x() + halfWidth > maxXBound)
-    {
-        setX(maxXBound - halfWidth);
-    }
-}
-
 bool Player::isAttackActive() const
 {
     return(currentState == EntityState::Attack && animator.getCurrentFrame() == 1);
@@ -266,6 +282,17 @@ QRectF Player::getAttackBox() const
 
 void Player::onHurt(int damage, Entity* attacker)
 {
+    if(isSuperArmor())
+    {
+        qDebug()<<"the currentState is superArmor casting continue.";
+        qDebug()<<"the"<<myConfig.name <<"was hitted by"
+                 <<attacker->getName()<<"damage is"<< damage <<"Remaining hp:"<< stats.runtime.hp;
+        return;
+    }
+
+    m_activeSkill = nullptr;
+    m_skillDashRemainingDistance = 0.0;
+    m_skillDashSpeed = 0.0;
     currentState = EntityState::Hurt;
     qDebug()<<"the"<<myConfig.name <<"was hitted by"
              <<attacker->getName()<<"damage is"<< damage <<"Remaining hp:"<< stats.runtime.hp;
@@ -358,6 +385,90 @@ void Player::playerAttackSfx()
     EventBus::getInstance().publish(EventType::PlaySfx, &sfxData);
 }
 
+bool Player::tryCastSkill(int slotIndex)
+{
+    if(slotIndex < 0 || slotIndex > static_cast<int>(myConfig.SkillSlots.size())) return false;
+
+    QString skillId = myConfig.SkillSlots[slotIndex];
+    if(skillId.isEmpty()) return false;
+
+    Skill* skill = getSkill(skillId);
+    if(skill == nullptr) return false;
+    if(!skill->tryCast()) return false;
+
+    m_activeSkill = skill;
+    currentState = EntityState::Casting;
+    initDashState(skill->getConfig());
+    if(isAirBorneCasting())
+    {
+        speedY = 0.0;
+    }
+    return true;
+}
+
+void Player::initDashState(const SkillConfig& config)
+{
+    if(config.dashDistance <= 0.0)
+    {
+        m_skillDashRemainingDistance = 0.0;
+        m_skillDashSpeed = 0.0;
+        m_skillDashDirection = 1;
+        return;
+    }
+
+    auto animIter = myConfig.animations.find(config.animationName);
+    if(animIter == myConfig.animations.end())
+    {
+        qDebug()<<"Player::initDashState:the animationName find failed:"<<config.animationName;
+        m_skillDashRemainingDistance = 0.0;
+        m_skillDashSpeed = 0.0;
+        return;
+    }
+    int totalFrames = animIter->second.totalFrames;
+    int tickRate = animIter->second.tickRate;
+
+    qreal totalCastDuration = totalFrames * tickRate * 0.016;
+    if(totalCastDuration <= 0.0)
+    {
+        m_skillDashRemainingDistance = 0.0;
+        m_skillDashSpeed = 0.0;
+        return;
+    }
+
+    m_skillDashSpeed = config.dashDistance/totalCastDuration;
+    m_skillDashRemainingDistance = config.dashDistance;
+    m_skillDashDirection = (transform().m11() > 0) ? 1 : -1;
+}
+
+bool Player::checkSkillBufferAndCast()
+{
+    for(size_t slotIndex = 0; slotIndex < m_skillSlotStates.size(); slotIndex++)
+    {
+        if(m_skillSlotStates[slotIndex].isBuffered)
+        {
+            m_skillSlotStates[slotIndex].isBuffered = false;
+            if(tryCastSkill(static_cast<int>(slotIndex))) return true;
+        }
+    }
+    return false;
+}
+
+void Player::handleCastingEnd()
+{
+    m_activeSkill = nullptr;
+    m_skillDashRemainingDistance = 0.0;
+    m_skillDashSpeed = 0.0;
+
+    currentState = EntityState::Idle;
+}
+
+bool Player::isAirBorneCasting() const
+{
+    return currentState == EntityState::Casting
+            && m_activeSkill != nullptr
+           && m_activeSkill->getConfig().isAirborne;
+}
+
 void Player::updateState()
 {
     switch(currentState)
@@ -398,12 +509,14 @@ void Player::updateState()
     case EntityState::Casting:
         if(animator.isFinshed())
         {
-            m_activeSkill = nullptr;
-            currentState = EntityState::Idle;
+            handleAttackEnd();
         }
         break;
     case EntityState::Idle:
         m_airSpeed = myConfig.walkSpeed;
+
+        if(checkSkillBufferAndCast()) return;
+
         if(isAttackBuffered)
         {
             startAttack();
@@ -419,6 +532,8 @@ void Player::updateState()
         }
         break;
     case EntityState::Walk:
+        if(checkSkillBufferAndCast()) return;
+
         if(isAttackBuffered)
         {
             startAttack();
@@ -441,6 +556,8 @@ void Player::updateState()
         }
         break;
     case EntityState::Run:
+        if(checkSkillBufferAndCast()) return;
+
         if(isAttackBuffered)
         {
             triggerDashAttack();
@@ -462,6 +579,8 @@ void Player::updateState()
         }
         break;
     case EntityState::Jump:
+        if(checkSkillBufferAndCast()) return;
+
         if(isAttackBuffered)
         {
             startAttack();
@@ -537,21 +656,4 @@ void Player::upgradeState()
     stats.runtime.mp = stats.base.maxMp;
     stats.runtime.attack = stats.base.attack;
     stats.runtime.defense = stats.base.defense;
-}
-
-
-void Player::debugTryCastSkill1()
-{
-    if(currentState == EntityState::Dead ||
-        currentState == EntityState::Hurt ||
-        currentState == EntityState::Casting) return;
-
-    if(myConfig.SkillSlots.empty()) return;
-
-    Skill* skill = getSkill(myConfig.SkillSlots[0]);
-    if(skill == nullptr) return;
-    if(!skill->tryCast()) return;
-
-    m_activeSkill = skill;
-    currentState = EntityState::Casting;
 }

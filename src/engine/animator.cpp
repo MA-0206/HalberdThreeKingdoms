@@ -1,21 +1,32 @@
 #include "animator.h"
+#include "animationframecache.h"
 #include <QDebug>
 
 Animator::Animator():currentFrame(0),timer(0),finshed(false) {}
 
 
-void Animator::addAnimation(const QString& name, const QPixmap& sheet, int totalFrames, int rows,
+void Animator::addAnimation(const QString& name, const QString& sheetPath, int totalFrames, int rows,
                             int cols, int tickRate)
 {
+    auto frames = AnimationFrameCache::getFrames(sheetPath, totalFrames, rows, cols);
+
     AnimationData data;
-    data.sheet = sheet;
+    data.frames = frames;
     data.totalFrames = totalFrames;
     data.rows = rows;
     data.cols = cols;
-    data.frameWidth = sheet.width()/cols;
-    data.frameHeight = sheet.height()/rows;
     data.tickRate = tickRate;
-    animations[name] = data;
+
+    if(!data.frames->empty())
+    {
+        data.frameWidth = (*frames)[0].width();
+        data.frameHeight = (*frames)[0].height();
+    }else{
+        data.frameWidth = 0;
+        data.frameHeight = 0;
+    }
+
+    animations[name] = std::move(data);
 
     // qDebug()<<"sheet:"<<sheet;
     // qDebug()<<"totalFrames:"<<totalFrames;
@@ -34,8 +45,8 @@ void Animator::play(const QString& name)
     {
         return;
     }
-
-    if(animations.contains(name))
+    auto found = animations.find(name);
+    if(found != animations.end())
     {
         currentAnimation = name;
         currentFrame = 0;
@@ -78,47 +89,55 @@ void Animator::update()
 }
 
 // Obtain the original sprite image
-QPixmap Animator::getCurrentPixmap()const
+const QPixmap Animator::getCurrentPixmap()const
 {
-    if(currentAnimation.isEmpty() || !animations.contains(currentAnimation))
+    static const QPixmap emptyPix;
+
+    auto found = animations.find(currentAnimation);
+    if(found == animations.end())
     {
-        qDebug()<<"have no this animation";
-        return QPixmap();
+        qDebug()<<"Animator:getCurrentPixmap:have no this animation:"<< currentAnimation;
+        return emptyPix;
     }
-    const AnimationData& data = animations[currentAnimation];
 
-    int realCol = currentFrame%data.cols;
-    int realRow = currentFrame/data.cols;
-
-    return data.sheet.copy(realCol*data.frameWidth ,realRow*data.frameHeight, data.frameWidth, data.frameHeight);
-
+    const AnimationData& data = found->second;
+    if(data.frames == nullptr || data.frames->empty())
+    {
+        qDebug()<<"Animator:getCurrentPixmap:frames empty for animation:"<<currentAnimation;
+        return emptyPix;
+    }
+    return (*data.frames)[currentFrame];
 }
 
 int Animator::getFrameWidth() const
 {
-    if(currentAnimation.isEmpty() || !animations.contains(currentAnimation))
+    auto found = animations.find(currentAnimation);
+    if(found == animations.end())
     {
         qDebug()<<"have no the getFrameWidth";
         return 0;
     }
-    return animations[currentAnimation].frameWidth;
+    return found->second.frameWidth;
 }
 
 int Animator::getFrameHeight() const
 {
-    if(currentAnimation.isEmpty() || !animations.contains(currentAnimation))
+    auto found = animations.find(currentAnimation);
+    if(found == animations.end())
     {
         qDebug()<<"have no the getFrameHeight";
         return 0;
     }
-    return animations[currentAnimation].frameHeight;
+    return found->second.frameHeight;
 }
 
 int Animator::getCurrentFrame() const
 {
-    if(currentAnimation.isEmpty() || !animations.contains(currentAnimation))
+    auto found = animations.find(currentAnimation);
+    if(found == animations.end())
     {
         qDebug()<<"have no the getCurrentFrame";
+        return 0;
     }
     return currentFrame;
 }

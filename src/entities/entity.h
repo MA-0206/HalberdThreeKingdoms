@@ -6,6 +6,9 @@
 #include "EntityData.h"
 #include "skill.h"
 
+
+class World;
+
 class Entity : public QGraphicsPixmapItem
 {
 public:
@@ -32,10 +35,15 @@ public:
 
     void tick(qreal dt);
     void tickSkills(qreal dt);
-    void takeDamage(int attack, Entity* attacker = nullptr);
+    void takeDamage(int attack, Entity* attacker = nullptr,
+                    qreal customKnockbackSpeed = 0.0,
+                    qreal customKnockbackDuration = 0.0);
     void restoreMp(int amount);
     void spendMp(int amount);
-    Skill* getSkill(const QString& skillId);
+    Skill* getSkill(const QString& skillId) const;
+    World* getWorld() const {return m_world;}
+    void setWorld(World* world){m_world = world;}
+    void setDebugBoxesVisible(bool visible);
 protected:
     virtual void updateState() = 0;
     virtual void onHurt(int damage, Entity* attacker){}
@@ -47,12 +55,17 @@ protected:
     void stunManage(qreal dt);
     void initDebugHurt();
     void initDebugAttack();
+    void clampRolePos();
     void updateDebugHurt();
     void updateDebugAttack();
-    void calculateKnockback(Entity* attacker = nullptr);
+    void calculateKnockback(Entity* attacker = nullptr,
+                            qreal customKnockbackSpeed = 0.0,
+                            qreal customKnockbackDuration = 0.0);
     void floatingDamageText(int damage);
     void damageSfx();
+    bool isSuperArmor() const;
 
+    World* m_world = nullptr;
     EntityStats stats;
     Animator animator;
     EntityState currentState = EntityState::Idle;
@@ -75,6 +88,7 @@ protected:
     bool isOnGround = false;
     bool m_isDead = false;
     bool m_isDashAttacking = false;
+    bool m_debugBoxesVisible = false;
 
     std::map<QString, std::unique_ptr<Skill>> m_skills;
     Skill* m_activeSkill = nullptr;

@@ -111,7 +111,20 @@ void Entity::updateAnimation()
     updateDebugAttack();
 }
 
-Skill* Entity::getSkill(const QString& skillId)
+void Entity::clampRolePos()
+{
+    qreal halfWidth = 60;
+    if(x() - halfWidth < minXBound)
+    {
+        setX(minXBound + halfWidth);
+    }
+    if(x() + halfWidth > maxXBound)
+    {
+        setX(maxXBound - halfWidth);
+    }
+}
+
+Skill* Entity::getSkill (const QString& skillId) const
 {
     auto found = m_skills.find(skillId);
     if(found == m_skills.end())
@@ -121,30 +134,40 @@ Skill* Entity::getSkill(const QString& skillId)
     return found->second.get();
 }
 
-void Entity::takeDamage(int attack, Entity* attacker)
+void Entity::takeDamage(int attack, Entity* attacker,
+                        qreal customKnockbackSpeed, qreal customKnockbackDuration)
 {
-    if(m_isDead || hitCooldownTimer > 0)
+    if(m_isDead)
     {
         return;
     }
+    bool hasCustomKnockbackSpeed = (customKnockbackSpeed > 0.0 && attacker != nullptr);
+    bool canApplyDamage = (hitCooldownTimer <= 0);
 
-    int finalDamage = calcFinalDamage(attack, stats.runtime.defense);
-    stats.runtime.hp -= finalDamage;
-    damageSfx();
-    floatingDamageText(finalDamage);
+    if(!hasCustomKnockbackSpeed && !canApplyDamage) return;
 
-    hitCooldownTimer = HIT_COOLDOWN_TIME;
-    hurtStunTimer = HURT_STUN_TIME;
-
-    calculateKnockback(attacker);
-
-    if(stats.runtime.hp <= 0)
+    if(!isSuperArmor())
     {
-        stats.runtime.hp = 0;
-        m_isDead = true;
-        onDeath(finalDamage, attacker);
-    }else{
-        onHurt(finalDamage, attacker);
+        hurtStunTimer = HURT_STUN_TIME;
+        calculateKnockback(attacker, customKnockbackSpeed, customKnockbackDuration);
+    }
+
+    if(canApplyDamage)
+    {
+        int finalDamage = calcFinalDamage(attack, stats.runtime.defense);
+        stats.runtime.hp -= finalDamage;
+        damageSfx();
+        floatingDamageText(finalDamage);
+        hitCooldownTimer = HIT_COOLDOWN_TIME;
+
+        if(stats.runtime.hp <= 0)
+        {
+            stats.runtime.hp = 0;
+            m_isDead = true;
+            onDeath(finalDamage, attacker);
+        }else{
+            onHurt(finalDamage, attacker);
+        }
     }
 }
 
@@ -166,12 +189,18 @@ void Entity::floatingDamageText(int damage)
     EventBus::getInstance().publish(EventType::ShowDamageText, &dmgData);
 }
 
-void Entity::calculateKnockback(Entity* attacker)
+void Entity::calculateKnockback(Entity* attacker, qreal customKnockbackSpeed, qreal customKnockbackDuration)
 {
     if(attacker)
     {
         killer = attacker;
-        qreal forceDir = x()> attacker->x()? 1.0 : -1.0;
+        qreal forceDir =  attacker->transform().m11()>0 ? 1.0 : -1.0;
+        if(customKnockbackSpeed > 0.0)
+        {
+            knockbackSpeed = customKnockbackSpeed * forceDir;
+            knockbackTimer = customKnockbackDuration;
+            return;
+        }
         knockbackSpeed = 200.0 * forceDir;
         knockbackTimer = 0.2;
         if(attacker->m_isDashAttacking)
@@ -199,6 +228,7 @@ void Entity::stunManage(qreal dt)
     }else{
         update(dt);
     }
+    clampRolePos();
 }
 
 QRectF Entity::getHurtBox() const
@@ -218,6 +248,7 @@ void Entity::initDebugHurt()
     debugHurtBox->setPen(QPen(Qt::yellow, 2));
     debugHurtBox->setBrush(Qt::NoBrush);
     debugHurtBox->setZValue(99);
+    debugHurtBox->setVisible(false);
 }
 
 void Entity::initDebugAttack()
@@ -236,6 +267,7 @@ void Entity::updateDebugHurt()
         QRectF worldRect = getHurtBox();
         QRectF localRect = worldRect.translated(-x(), -y());
         debugHurtBox->setRect(localRect);
+        debugHurtBox->setVisible(m_debugBoxesVisible);
     }
 }
 
@@ -243,7 +275,7 @@ void Entity::updateDebugAttack()
 {
     if(debugAttackBox)
     {
-        if(isAttackActive())
+        if(m_debugBoxesVisible && isAttackActive())
         {
             debugAttackBox->setVisible(true);
             QRectF worldRect = getAttackBox();
@@ -258,6 +290,26 @@ void Entity::updateDebugAttack()
             debugAttackBox->setVisible(false);
         }
     }
+}
+
+void Entity::setDebugBoxesVisible(bool visible)
+{
+    m_debugBoxesVisible = visible;
+    if(debugHurtBox)
+    {
+        debugHurtBox->setVisible(visible);
+    }
+    if(debugAttackBox && !visible)
+    {
+        debugAttackBox->setVisible(false);
+    }
+}
+
+bool Entity::isSuperArmor() const
+{
+    return currentState == EntityState::Casting
+            && m_activeSkill != nullptr
+           && !m_activeSkill->getConfig().isInterruptible;
 }
 
 void Entity::restoreMp(int amount)

@@ -1,6 +1,7 @@
 #include "world.h"
 #include "jsonparser.h"
 #include "eventbus.h"
+#include "projectileitem.h"
 
 World::World(const QString& characterId, const QString& levelId)
 {
@@ -15,19 +16,28 @@ World::~World()
         delete e;
     }
     enemies.clear();
+
+    for(auto* projectiles : m_projectileItems)
+    {
+        delete projectiles;
+    }
+    m_projectileItems.clear();
 }
 
 void World::initPlayer(const QString& characterId)
 {
     CharacterConfig playerConfig = JsonParser::getInstance().getCharacterConfig(characterId);
     player = new Player(playerConfig);
+    player->setWorld(this);
 }
 
-void World::update(qreal dt, bool left, bool right, bool jump, bool attack)
+void World::update(qreal dt, bool left, bool right, bool jump, bool attack, const SkillKeyInput& skillInput)
 {
-    player->handleInput(left, right, jump, attack);
+    player->handleInput(left, right, jump, attack,skillInput);
     player->tick(dt);
 
+    updateHitBoxes(dt);
+    updateProjectiles(dt);
     if(m_levelType == LevelType::Town) return;
 
     for(Enemy* enemy:enemies)
@@ -67,6 +77,35 @@ void World::checkCombat()
                 player->takeDamage(enemy->getStats().runtime.attack, enemy);
                 playerHurtSfx();
             }
+        }
+    }
+}
+
+void World::updateHitBoxes(qreal dt)
+{
+    for(const auto& hit : m_hitBoxes)
+    {
+        if(hit.faction != Faction::Player)
+        {
+            continue;
+        }
+        for(auto* enemy : enemies)
+        {
+            if(canAttack(hit.faction, enemy->faction) && hit.box.intersects(enemy->getHurtBox()))
+            {
+                enemy->takeDamage(hit.attack, hit.attacker, hit.knockbackSpeed, hit.knockbackDuration);
+            }
+        }
+    }
+
+    for(auto iter = m_hitBoxes.begin(); iter != m_hitBoxes.end();)
+    {
+        iter->remainingTime -= dt;
+        if(iter->remainingTime <= 0)
+        {
+            m_hitBoxes.erase(iter);
+        }else{
+            iter++;
         }
     }
 }
@@ -245,11 +284,52 @@ void World::preventRollback()
     }
 }
 
+void World::spawnHitBox(const QRectF& box, int attack, Faction faction,
+                        Entity* attacker, qreal duration,
+                        qreal knockbackSpeed, qreal knockbackDuration)
+{
+    HitBox hitBox;
+    hitBox.box = box;
+    hitBox.attack = attack;
+    hitBox.faction = faction;
+    hitBox.attacker = attacker;
+    hitBox.remainingTime = duration;
+    hitBox.knockbackSpeed = knockbackSpeed;
+    hitBox.knockbackDuration = knockbackDuration;
+    m_hitBoxes.push_back(hitBox);
+}
+
+void World::spawnProjectileItems(const ProjectileConfig& config, Entity* owner,
+                                 qreal startX, qreal startY, int direction)
+{
+    ProjectileItem* projectiles = new ProjectileItem(config, owner, this, startX,
+                                                     startY, direction);
+    m_projectileItems.push_back(projectiles);
+    m_pendingProjectItems.push_back(projectiles);
+}
+
+void World::updateProjectiles(qreal dt)
+{
+    for(auto iter = m_projectileItems.begin(); iter != m_projectileItems.end();)
+    {
+        ProjectileItem* pro = *iter;
+        pro->tick(dt);
+        if(pro->isFinished())
+        {
+            delete pro;
+            iter = m_projectileItems.erase(iter);
+        }else{
+            iter++;
+        }
+    }
+}
+
 // Generate a mini-monster
 Enemy* World::spawnTestEnemy(qreal x, qreal y)
 {
     EnemyConfig enemyConfig = JsonParser::getInstance().getEnemyConfig("yellowscarf");
     Enemy* newEnemy = new Enemy(enemyConfig);
+    newEnemy->setWorld(this);
     newEnemy->setGroundY(m_groundY);
     newEnemy->setPos(x,y - 200);
     newEnemy->minXBound = m_battleZones[m_currentZoneIndex].lockLeftX;

@@ -2,6 +2,7 @@
 #define PLAYER_H
 
 #include <entity.h>
+#include "SkillInput.h"
 
 struct AnimationConfig{
     int totalFrames;
@@ -41,11 +42,10 @@ public:
     bool isAttackActive() const override;
     QRectF getHurtBox() const override;
     QRectF getAttackBox() const override;
-    void handleInput(bool left, bool right, bool jump, bool attack);
+    void handleInput(bool left, bool right, bool jump, bool attack,
+                    const SkillKeyInput& skillInput);
     void heal(int amount);
     void addExp(int exp);
-
-    void debugTryCastSkill1();
 
 protected:
     void updateState() override;
@@ -54,6 +54,7 @@ protected:
 
 private:
     CharacterConfig myConfig;
+    std::vector<SkillSlotState> m_skillSlotStates;
     bool isLeftPressed = false;
     bool isRightPressed = false;
     bool isJumpPressed = false;
@@ -75,6 +76,10 @@ private:
     int m_runDirection = 0;
     qreal m_airSpeed = 0.0;
 
+    qreal m_skillDashRemainingDistance = 0.0;
+    qreal m_skillDashSpeed = 0.0;
+    int m_skillDashDirection = 0;
+
     void loadPlayerAssets();
     void initStats();
     void initSkills();
@@ -82,13 +87,18 @@ private:
     void startAttack();
     void handleAttackEnd();
     void handleMove(qreal dt);
-    void clampRolePos();
     void advanceAttack(qreal dt);
     void upgradeState();
     void updateInputDebounce();
     void triggerDashAttack();
     void updateDashAttack(qreal dt);
     void playerAttackSfx();
+
+    bool tryCastSkill(int slotIndex);
+    void initDashState(const SkillConfig& confg);
+    bool checkSkillBufferAndCast();
+    bool isAirBorneCasting() const;
+    void handleCastingEnd();
 
 };
 
