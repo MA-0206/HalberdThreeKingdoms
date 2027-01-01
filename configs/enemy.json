@@ -3,6 +3,7 @@
         "name":"yellowscarf",
         "maxHp":100,
         "expReward":  6,
+        "meritReward":  10,
         "attack": 10,
         "defense":5,
         "sightRange":  500.0,

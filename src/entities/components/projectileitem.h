@@ -12,7 +12,7 @@ class ProjectileItem : public QGraphicsPixmapItem
 {
 public:
     ProjectileItem(const ProjectileConfig& config, Entity* owner, World* world,
-                    qreal startX, qreal startY, int direction);
+                    qreal startX, qreal startY, int direction, qreal damageScale = 1.0);
 
     void tick(qreal dt);
     bool isFinished() const {return m_isFinished;}
@@ -29,6 +29,7 @@ private:
     int m_direction = 1;
     bool m_hasExploded = false;
     bool m_isFinished = false;
+    qreal m_damageScale = 1.0;
 };
 
 #endif // PROJECTILEITEM_H

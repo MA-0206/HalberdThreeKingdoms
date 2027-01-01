@@ -1,24 +1,29 @@
 {
     "liubei_mengyanji":{
         "name":"猛焰击",
+        "description":"蓄力后下劈，造成高额伤害与击退效果。",
         "animationName":"cast_mengyanji",
         "mpCost":10,
+        "mpCostGrowthPerLevel":5,
         "coolDown":2.0,
         "isInterruptible":false,
         "isAirborne":true,
         "dashDistance":0.0,
+        "learnMeritCost":100,
+        "damageGrowthPerLevel":0.5,
         "events": [
             {
                 "frame":15,
                 "eventType":"SpawnHitBox",
                 "damageMultiplier":2.0,
-                "hitBoxOffsetX":45.0,
+                "hitBoxOffsetX":10.0,
                 "hitBoxOffsetY":-70.0,
                 "hitBoxWidth":100.0,
                 "hitBoxHeight":100.0,
                 "hitBoxDuration":0.1,
                 "knockbackSpeed":1000.0,
-                "knockbackDuration":0.3
+                "knockbackDuration":0.3,
+                "hitBoxFollow":false
             },
             {
                 "frame":5,
@@ -29,24 +34,29 @@
     },
     "liubei_yanbaoluesha":{
         "name":"焱爆掠杀",
+        "description":"携带烈焰向前猛冲，携带击退沿途敌人并造成伤害。",
         "animationName":"cast_yanbaoluesha",
         "mpCost":25,
+        "mpCostGrowthPerLevel":10,
         "coolDown":4.0,
         "isInterruptible":false,
         "isAirborne":true,
         "dashDistance":700.0,
+        "learnMeritCost":200,
+        "damageGrowthPerLevel":0.3,
         "events": [
             {
                 "frame":1,
                 "eventType":"SpawnHitBox",
                 "damageMultiplier":2.4,
-                "hitBoxOffsetX":5.0,
+                "hitBoxOffsetX":-100.0,
                 "hitBoxOffsetY":-70.0,
-                "hitBoxWidth":240.0,
+                "hitBoxWidth":200.0,
                 "hitBoxHeight":150.0,
-                "hitBoxDuration":0.3,
+                "hitBoxDuration":1.1,
                 "knockbackSpeed":280.0,
-                "knockbackDuration":0.25
+                "knockbackDuration":0.5,
+                "hitBoxFollow":true
             },
             {
                 "frame":1,
@@ -57,24 +67,29 @@
     },
     "guanyu_qinglongzhan":{
         "name":"青龙斩",
+        "description":"旋转大刀振开周围敌人，造成伤害与击退效果。",
         "animationName":"cast_qinglongzhan",
         "mpCost":10,
+        "mpCostGrowthPerLevel":5,
         "coolDown":2.0,
         "isInterruptible":false,
         "isAirborne":false,
         "dashDistance":0.0,
+        "learnMeritCost":100,
+        "damageGrowthPerLevel":0.5,
         "events": [
             {
                 "frame":1,
                 "eventType":"SpawnHitBox",
                 "damageMultiplier":1.8,
-                "hitBoxOffsetX":5.0,
+                "hitBoxOffsetX":-90.0,
                 "hitBoxOffsetY":-70.0,
                 "hitBoxWidth":180.0,
                 "hitBoxHeight":150.0,
                 "hitBoxDuration":0.1,
                 "knockbackSpeed":1000.0,
-                "knockbackDuration":0.3
+                "knockbackDuration":0.3,
+                "hitBoxFollow":false
             },
             {
                 "frame":1,
@@ -85,12 +100,16 @@
     },
     "guanyu_youlongqingxiao":{
         "name":"游龙清啸",
+        "description":"凝聚青龙之力，幻化青龙击出，青龙会击退沿途敌人并在终点爆炸，造成巨额伤害。",
         "animationName":"cast_youlongqingxiao",
-        "mpCost":30,
+        "mpCost":25,
+        "mpCostGrowthPerLevel":10,
         "coolDown":5.0,
         "isInterruptible":true,
         "isAirborne":true,
         "dashDistance":0.0,
+        "learnMeritCost":200,
+        "damageGrowthPerLevel":0.4,
         "events": [
             {
                 "frame":3,
@@ -103,13 +122,14 @@
                 "frame":3,
                 "eventType":"SpawnHitBox",
                 "damageMultiplier":4.0,
-                "hitBoxOffsetX":5.0,
+                "hitBoxOffsetX":-75.0,
                 "hitBoxOffsetY":-70.0,
                 "hitBoxWidth":150.0,
                 "hitBoxHeight":150.0,
                 "hitBoxDuration":0.5,
                 "knockbackSpeed":200.0,
-                "knockbackDuration":0.15
+                "knockbackDuration":0.15,
+                "hitBoxFollow":false
             },
             {
                 "frame":1,

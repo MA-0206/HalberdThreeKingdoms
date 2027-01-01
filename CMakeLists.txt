@@ -59,6 +59,10 @@ qt_add_executable(HalberdThreeKingdoms
     assets/images/effects/effects.qrc
     src/skills/ProjectileConfig.h
     src/entities/components/projectileitem.h src/entities/components/projectileitem.cpp
+    src/core/gameprogress.h src/core/gameprogress.cpp
+    assets/images/ui/icons/skills/icons.qrc
+    src/ui/hud/skillbarwidget.h src/ui/hud/skillbarwidget.cpp
+    src/ui/components/skillpagewidget.h src/ui/components/skillpagewidget.cpp
 )
 
 target_link_libraries(HalberdThreeKingdoms

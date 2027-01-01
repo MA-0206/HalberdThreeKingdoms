@@ -19,6 +19,8 @@
 
 class QGraphicsRectItem;
 class EffectItem;
+class SkillBarWidget;
+class SkillPageWidget;
 
 class GameView : public QWidget
 {
@@ -65,11 +67,17 @@ private:
     std::vector<EffectItem*> m_activeEffects;
 
     QWidget* m_bottomCenterButtonBar = nullptr;
-    QPushButton* m_settingButton = nullptr;
     SettingsPanel* m_settingsPanel = nullptr;
-    QPropertyAnimation* m_settingsButtonAnim = nullptr;
+    SkillBarWidget* m_skillBarWidget = nullptr;
+    SkillPageWidget* m_skillPage = nullptr;
 
+    QPushButton* m_settingButton = nullptr;
+    QPropertyAnimation* m_settingsButtonAnim = nullptr;
     QPoint m_settingButtonPos;
+
+    QPushButton* m_skillButton = nullptr;
+    QPropertyAnimation* m_skillBtnAnim = nullptr;
+    QPoint m_skillButtonBasePos;
 
     bool isLeftPressed = false;
     bool isRightPressed = false;
@@ -117,6 +125,13 @@ private:
     void updateActiveEffects();
 
     void processPendingProjectiles();
+
+    void initSkillBar();
+    void positionSkillBar();
+    void onSkillButtonClicked();
+
+    void initSkillPage();
+    void openSkillPage();
 signals:
     void requestEnterToWorldMap();
 };

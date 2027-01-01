@@ -3,6 +3,8 @@
 #include "HitBox.h"
 #include "effectitem.h"
 #include "projectileitem.h"
+#include "skillbarwidget.h"
+#include "skillpagewidget.h"
 #include <QMessageBox>
 #include <qevent.h>
 #include <QGraphicsRectItem>
@@ -49,6 +51,8 @@ void GameView::init(const QString& characterId, const QString& levelId)
     initEnterToWorldMap();
     initSettingsPanel();
     initBottomCenterButtonBar();
+    initSkillBar();
+    initSkillPage();
 }
 
 // Initialization interface resources
@@ -117,30 +121,20 @@ void GameView::upDateGame()
 
     processPendingEffects();
     updateActiveEffects();
-    qint64 timeEffects = profiler.restart();
-
     processPendingProjectiles();
-    qint64 timeProjectiles = profiler.restart();
-
     updateCamera(dt);
-    qint64 timeCamera = profiler.restart();
-
     updateFloatingTexts(dt);
-    qint64 timeFloat = profiler.restart();
-
     updateHitBoxDebug();
-    qint64 boxDebug = profiler.restart();
-
-    gameHud->updateStats(world->getPlayer()->getStats());
-    qint64 timeHud = profiler.restart();
-
-    qint64 totalTime = timeWorld + timeAddItem + timeEffects+ timeCamera +timeFloat+boxDebug+ timeHud;
-    if(totalTime > 16 || timeWorld >4 || timeAddItem > 4 || timeEffects>4 || timeProjectiles || timeCamera >4 ||
-        timeFloat > 4|| boxDebug > 4||timeHud >4)
+    if(m_skillBarWidget)
     {
-        qDebug()<< "卡顿分析->总：" << totalTime << "ms | world逻辑:" << timeWorld <<"ms, 加怪："
-                 << timeAddItem  <<"ms, Effect:"<< timeEffects <<"ms, Projectiles:"<< timeProjectiles<<  "ms, 摄像机："<< timeCamera <<"ms, Float:" << timeFloat <<
-            "ms, boxDebug:"<<boxDebug << "ms, hud:" <<timeHud <<"ms";
+        m_skillBarWidget->refresh();
+    }
+    gameHud->updateStats(world->getPlayer()->getStats());
+
+    qint64 totalTime = timeWorld;
+    if(totalTime > 16 || timeWorld >4 )
+    {
+        qDebug()<< "卡顿分析->总：" << totalTime << "ms | world逻辑:" << timeWorld <<"ms";
     }
 }
 
@@ -282,8 +276,31 @@ void GameView::initBottomCenterButtonBar()
     m_bottomCenterButtonBar = new QWidget(this);
     m_bottomCenterButtonBar->setFixedSize(200, 60);
 
+    const int buttonSize = 50;
+    const int spacing = 20;
+    const int totalWidth = buttonSize * 2 + spacing;
+    int startX = (m_bottomCenterButtonBar->width() - totalWidth)/2;
+    int startY = (m_bottomCenterButtonBar->height() - buttonSize)/2;
+
+    m_skillButton = new QPushButton(m_bottomCenterButtonBar);
+    m_skillButton->setFixedSize(buttonSize, buttonSize);
+    m_skillButton->setCursor(Qt::PointingHandCursor);
+    m_skillButton->setStyleSheet(
+        "QPushButton {border-image:url(:/assets/images/ui/buttons/level_skill);}"
+        );
+    m_skillButton->installEventFilter(this);
+    connect(m_skillButton, &QPushButton::clicked, this, &GameView::onSkillButtonClicked);
+
+    m_skillBtnAnim = new QPropertyAnimation(m_skillButton, "pos", this);
+    m_skillBtnAnim->setDuration(150);
+    m_skillBtnAnim->setEasingCurve(QEasingCurve::OutQuad);
+
+    m_skillButtonBasePos = QPoint(startX, startY);
+    m_skillButton->move(m_skillButtonBasePos);
+
+
     m_settingButton = new QPushButton(m_bottomCenterButtonBar);
-    m_settingButton->setFixedSize(50, 50);
+    m_settingButton->setFixedSize(buttonSize, buttonSize);
     m_settingButton->setCursor(Qt::PointingHandCursor);
     m_settingButton->setStyleSheet(
         "QPushButton {border-image:url(:/assets/images/ui/buttons/level_setting);}"
@@ -295,11 +312,8 @@ void GameView::initBottomCenterButtonBar()
     m_settingsButtonAnim->setDuration(150);
     m_settingsButtonAnim->setEasingCurve(QEasingCurve::OutQuad);
 
-    int startX = (m_bottomCenterButtonBar->width() - m_settingButton->width())/2;
-    int startY = (m_bottomCenterButtonBar->height() - m_settingButton->height())/2;
-    m_settingButton->move(startX, startY);
-    m_settingButtonPos = QPoint(startX, startY);
-
+    m_settingButtonPos = QPoint(startX + buttonSize + spacing, startY);
+    m_settingButton->move(m_settingButtonPos);
     positionBottomCenterButtonBar();
 }
 
@@ -312,6 +326,54 @@ void GameView::positionBottomCenterButtonBar()
 
     m_bottomCenterButtonBar->move(barX, barY);
     m_bottomCenterButtonBar->raise();
+}
+
+void GameView::initSkillBar()
+{
+    m_skillBarWidget = new SkillBarWidget(world->getPlayer(), this);
+    m_skillBarWidget->show();
+    m_skillBarWidget->raise();
+    positionSkillBar();
+}
+
+void GameView::positionSkillBar()
+{
+    if(m_skillBarWidget == nullptr) return;
+    const int slotCount = static_cast<int>(world->getPlayer()->getConfig().SkillSlots.size());
+    const int barWidth = 20 *2 + slotCount * 60 +(slotCount - 1)* 10 + 18;
+    const int barHeight = 20*2 + 60 + 18;
+
+    const int barX = 0;
+    const int barY = height() - barHeight;
+    m_skillBarWidget->setGeometry(barX, barY, barWidth, barHeight);
+}
+
+void GameView::initSkillPage()
+{
+    m_skillPage = new SkillPageWidget(world->getPlayer(), this);
+    m_skillPage->setGeometry(rect());
+
+    connect(m_skillPage, &SkillPageWidget::closed, this, [this](){
+        startGame();
+        if(m_skillBarWidget != nullptr)
+        {
+            m_skillBarWidget->refresh();
+        }
+    });
+}
+
+void GameView::openSkillPage()
+{
+    if(m_skillPage != nullptr)
+    {
+        pauseGame();
+        m_skillPage->showPage();
+    }
+}
+
+void GameView::onSkillButtonClicked()
+{
+    openSkillPage();
 }
 
 void GameView::openSettingsPanel()
@@ -527,16 +589,15 @@ void GameView::toggleHitBoxDebug()
 
 void GameView::updateHitBoxDebug()
 {
-    if(world)
+    if(world == nullptr) return;
+
+    if(world->getPlayer())
     {
-        if(world->getPlayer())
-        {
-            world->getPlayer()->setDebugBoxesVisible(m_showHitBoxDebug);
-        }
-        for(auto* enemy : world->getEnemies())
-        {
-            enemy->setDebugBoxesVisible(m_showHitBoxDebug);
-        }
+        world->getPlayer()->setDebugBoxesVisible(m_showHitBoxDebug);
+    }
+    for(auto* enemy : world->getEnemies())
+    {
+        enemy->setDebugBoxesVisible(m_showHitBoxDebug);
     }
 
     if(!m_showHitBoxDebug) return;
@@ -550,7 +611,7 @@ void GameView::updateHitBoxDebug()
         debugRect->setPen(QPen(Qt::magenta, 2));
         debugRect->setBrush(Qt::NoBrush);
         debugRect->setZValue(150);
-        debugRect->setZValue(false);
+        debugRect->setVisible(false);
         scene->addItem(debugRect);
         m_hitBoxDebugPool.push_back(debugRect);
     }
@@ -594,9 +655,14 @@ void GameView::resizeEvent(QResizeEvent* event)
     QWidget::resizeEvent(event);
     positionCornerButton(m_enterWorldMapButton);
     positionBottomCenterButtonBar();
+    positionSkillBar();
     if(m_settingsPanel)
     {
         m_settingsPanel->setGeometry(rect());
+    }
+    if(m_skillPage)
+    {
+        m_skillPage->setGeometry(rect());
     }
 }
 
@@ -614,6 +680,20 @@ bool GameView::eventFilter(QObject* watched,QEvent* event)
             m_settingsButtonAnim->stop();
             m_settingsButtonAnim->setEndValue(m_settingButtonPos);
             m_settingsButtonAnim->start();
+        }
+    }
+    if(watched == m_skillButton)
+    {
+        if(event->type() == QEvent::Enter)
+        {
+            m_skillBtnAnim->stop();
+            m_skillBtnAnim->setEndValue(m_skillButtonBasePos - QPoint(0, 5));
+            m_skillBtnAnim->start();
+        }else if(event->type() == QEvent::Leave)
+        {
+            m_skillBtnAnim->stop();
+            m_skillBtnAnim->setEndValue(m_skillButtonBasePos);
+            m_skillBtnAnim->start();
         }
     }
 

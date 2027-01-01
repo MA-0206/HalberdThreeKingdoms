@@ -2,6 +2,7 @@
 #include "jsonparser.h"
 #include "eventbus.h"
 #include "projectileitem.h"
+#include "gameprogress.h"
 
 World::World(const QString& characterId, const QString& levelId)
 {
@@ -83,8 +84,17 @@ void World::checkCombat()
 
 void World::updateHitBoxes(qreal dt)
 {
-    for(const auto& hit : m_hitBoxes)
+    for(auto& hit : m_hitBoxes)
     {
+        if(hit.attacker && hit.followAttacker)
+        {
+            qreal leftX = hit.attacker->x() + std::min(hit.followNearEdgeOffset, hit.followFarEdgeOffset);
+            qreal rightX = hit.attacker->x() + std::max(hit.followNearEdgeOffset, hit.followFarEdgeOffset);
+            qreal centerY = hit.attacker->y() + hit.followCenterYOffset;
+            qreal topY = centerY - hit.followHeight/2;
+            hit.box = QRectF(leftX, topY, rightX - leftX, hit.followHeight);
+        }
+
         if(hit.faction != Faction::Player)
         {
             continue;
@@ -131,8 +141,10 @@ void World::cleanUpDeadEnemies()
                 if(p)
                 {
                     p->addExp(e->getExpReward());
+                    GameProgress::getInstance().addMerit(e->getMeritReward());
                     qDebug()<< "World:"<< p->getName()<< "killed"<< e->getName()
-                             << "acqure exp:"<< e->getExpReward();
+                            << "acqure exp:"<< e->getExpReward()
+                            << "acqure merit:" << e->getMeritReward();
                 }
             }
             delete e;
@@ -286,7 +298,10 @@ void World::preventRollback()
 
 void World::spawnHitBox(const QRectF& box, int attack, Faction faction,
                         Entity* attacker, qreal duration,
-                        qreal knockbackSpeed, qreal knockbackDuration)
+                        qreal knockbackSpeed, qreal knockbackDuration,
+                        bool followAttacker, qreal followNearEdgeOffset,
+                        qreal followFarEdgeOffset, qreal followCenterYOffset,
+                        qreal FollowHeight)
 {
     HitBox hitBox;
     hitBox.box = box;
@@ -296,14 +311,20 @@ void World::spawnHitBox(const QRectF& box, int attack, Faction faction,
     hitBox.remainingTime = duration;
     hitBox.knockbackSpeed = knockbackSpeed;
     hitBox.knockbackDuration = knockbackDuration;
+
+    hitBox.followAttacker = followAttacker;
+    hitBox.followNearEdgeOffset = followNearEdgeOffset;
+    hitBox.followFarEdgeOffset = followFarEdgeOffset;
+    hitBox.followCenterYOffset = followCenterYOffset;
+    hitBox.followHeight = FollowHeight;
     m_hitBoxes.push_back(hitBox);
 }
 
 void World::spawnProjectileItems(const ProjectileConfig& config, Entity* owner,
-                                 qreal startX, qreal startY, int direction)
+                                 qreal startX, qreal startY, int direction, qreal damageScale)
 {
     ProjectileItem* projectiles = new ProjectileItem(config, owner, this, startX,
-                                                     startY, direction);
+                                                     startY, direction, damageScale);
     m_projectileItems.push_back(projectiles);
     m_pendingProjectItems.push_back(projectiles);
 }

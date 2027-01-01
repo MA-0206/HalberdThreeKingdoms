@@ -23,6 +23,7 @@ struct SkillEvent {
     qreal hitBoxDuration = 0.0;
     qreal knockbackSpeed = 0.0;
     qreal knockbackDuration = 0.0;
+    bool hitBoxFollow = false;
 
     QString effectId;
     bool effectAttach = false;
@@ -39,12 +40,16 @@ struct SkillEvent {
 struct SkillConfig {
     QString id;
     QString name;
+    QString description;
     QString animationName;
     int mpCost = 0;
+    int mpCostGrowthPerLevel = 0;
     qreal coolDown = 0.0;
     bool isInterruptible = true;
     bool isAirborne = false;
     qreal dashDistance = 0.0;
+    int learnMeritCost = 0;
+    qreal damageGrowthPerLevel = 0.0;
     std::vector<SkillEvent> events;
 };
 

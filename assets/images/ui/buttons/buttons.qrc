@@ -12,5 +12,6 @@
         <file alias="returnTown">worldMap_returnTown.png</file>
         <file alias="returnTown_hover">worldMap_returnTown_hover.png</file>
         <file alias="level_setting">level_setting.png</file>
+        <file alias="level_skill">level_skill.png</file>
     </qresource>
 </RCC>

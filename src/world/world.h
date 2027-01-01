@@ -52,7 +52,10 @@ public:
     void clearPendingEnemies(){pendingEnemies.clear();}
     void spawnHitBox(const QRectF& box, int attack, Faction faction,
                     Entity* attacker, qreal duration,
-                    qreal knockbackSpeed = 0.0, qreal knockbackDuration = 0.0);
+                    qreal knockbackSpeed = 0.0, qreal knockbackDuration = 0.0,
+                    bool followAttacker = false, qreal followNearEdgeOffset = 0.0,
+                    qreal followFarEdgeOffset = 0.0, qreal followCenterYOffset = 0.0,
+                    qreal followHeight = 0.0);
     std::vector<Enemy*>& getPendingEnemies(){return pendingEnemies;}
     qreal getCameraMinX() const {return m_cameraMinX;}
     qreal getCameraMaxX() const {return m_cameraMaxX;}
@@ -70,7 +73,7 @@ public:
     const std::vector<ProjectileItem*>& getPendingProjectile() const {return m_pendingProjectItems;}
     void clearPendingProjectItem() {m_pendingProjectItems.clear();}
     void spawnProjectileItems(const ProjectileConfig& config, Entity* owner,
-                                qreal startX, qreal startY, int direction);
+                                qreal startX, qreal startY, int direction, qreal damageScale = 1.0);
 
     Enemy* spawnTestEnemy(qreal x, qreal y);
 

@@ -2,6 +2,7 @@
 #include "eventbus.h"
 #include "soundmanager.h"
 #include "jsonparser.h"
+#include "gameprogress.h"
 
 Player::Player(CharacterConfig& config, QGraphicsItem* parent):Entity(parent),myConfig(config)
 {
@@ -19,14 +20,19 @@ void Player::initStats()
     maxComboCount = 3;
     m_airSpeed = myConfig.walkSpeed;
 
+    int savedLevel = GameProgress::getInstance().getCharacterLevel(myConfig.name);
+    int savedExp = GameProgress::getInstance().getCharacterExp(myConfig.name);
+
     stats.base.name   = myConfig.name;
-    stats.base.maxHp  = myConfig.baseHp;
-    stats.base.maxMp  = myConfig.baseMp;
-    stats.base.maxExp = myConfig.baseExp;
-    stats.base.attack = myConfig.baseAttack;
-    stats.base.defense = myConfig.baseDefense;
+    stats.base.maxHp  = myConfig.baseHp + myConfig.hpGrowth * (savedLevel - 1);
+    stats.base.maxMp  = myConfig.baseMp + myConfig.mpGrowth * (savedLevel - 1);
+    stats.base.maxExp = myConfig.baseExp + myConfig.baseExp * (savedLevel - 1);
+    stats.base.attack = myConfig.baseAttack + myConfig.attackGrowth * (savedLevel - 1);
+    stats.base.defense = myConfig.baseDefense + myConfig.defenseGrowth * (savedLevel - 1);
 
     stats.runtime.name = stats.base.name;
+    stats.runtime.level = savedLevel;
+    stats.runtime.exp = savedExp;
     stats.runtime.hp   = stats.base.maxHp;
     stats.runtime.mp   = stats.base.maxMp;
     stats.runtime.attack = stats.base.attack;
@@ -391,6 +397,7 @@ bool Player::tryCastSkill(int slotIndex)
 
     QString skillId = myConfig.SkillSlots[slotIndex];
     if(skillId.isEmpty()) return false;
+    if(GameProgress::getInstance().getSkillLevel(skillId) < 1) return false;
 
     Skill* skill = getSkill(skillId);
     if(skill == nullptr) return false;
@@ -626,6 +633,8 @@ void Player::addExp(int exp)
     {
         stats.runtime.exp = stats.base.maxExp;
         stats.runtime.level = stats.base.maxLevel;
+        GameProgress::getInstance().setCharacterExp(myConfig.name, stats.runtime.exp);
+        GameProgress::getInstance().setCharacterLevel(myConfig.name, stats.runtime.level);
         return;
     }
     stats.runtime.exp += exp;
@@ -635,6 +644,7 @@ void Player::addExp(int exp)
         stats.runtime.exp -= stats.base.maxExp;
         ++stats.runtime.level;
         upgradeState();
+        GameProgress::getInstance().addSkillPoint(1);
     }
 
     if(stats.runtime.level >= stats.base.maxLevel)
@@ -642,13 +652,15 @@ void Player::addExp(int exp)
         stats.runtime.level = stats.base.maxLevel;
         stats.runtime.exp = stats.base.maxExp;
     }
+    GameProgress::getInstance().setCharacterExp(myConfig.name, stats.runtime.exp);
+    GameProgress::getInstance().setCharacterLevel(myConfig.name, stats.runtime.level);
 }
 
 void Player::upgradeState()
 {
-    stats.base.maxHp = stats.base.maxHp * myConfig.hpGrowth;
-    stats.base.maxMp = stats.base.maxMp * myConfig.mpGrowth;
-    stats.base.maxExp = stats.base.maxExp * myConfig.expGrowth;
+    stats.base.maxHp += stats.base.maxHp * myConfig.hpGrowth;
+    stats.base.maxMp += stats.base.maxMp * myConfig.mpGrowth;
+    stats.base.maxExp += stats.base.maxExp * myConfig.expGrowth;
     stats.base.attack += myConfig.attackGrowth;
     stats.base.defense += myConfig.defenseGrowth;
 

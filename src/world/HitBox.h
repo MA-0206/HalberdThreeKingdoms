@@ -15,6 +15,12 @@ struct HitBox {
     qreal remainingTime = 0.0;
     qreal knockbackSpeed = 0.0;
     qreal knockbackDuration = 0.0;
+
+    bool followAttacker = false;
+    qreal followNearEdgeOffset = 0.0;
+    qreal followFarEdgeOffset = 0.0;
+    qreal followCenterYOffset = 0.0;
+    qreal followHeight = 0.0;
 };
 
 #endif // HITBOX_H

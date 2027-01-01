@@ -178,6 +178,7 @@ void JsonParser::parserEnemyConfig()
         config.name = QString::fromStdString(value.value<std::string>("name","unkown"));
         config.maxHp = value.value<int>("maxHp",0);
         config.expReward = value.value<int>("expReward",0);
+        config.meritReward = value.value<int>("meritReward", 0);
         config.attack = value.value<int>("attack",0);
         config.defense = value.value<int>("defense",0);
         config.sightRange = value.value<qreal>("sightRange",0.0);
@@ -241,13 +242,17 @@ void JsonParser::parserSkillConfig()
         SkillConfig config;
         config.id = QString::fromStdString(skillKey);
         config.name = QString::fromStdString(skillValue.value<std::string>("name","unkownName"));
+        config.description = QString::fromStdString(skillValue.value<std::string>("description",""));
         config.animationName = QString::fromStdString(skillValue.value<std::string>
                                                       ("animationName", "unkownAnimname"));
         config.mpCost = skillValue.value<int>("mpCost",0);
+        config.mpCostGrowthPerLevel = skillValue.value<int>("mpCostGrowthPerLevel",0);
         config.coolDown = skillValue.value<qreal>("coolDown",0.0);
         config.isInterruptible = skillValue.value<bool>("isInterruptible",false);
         config.isAirborne = skillValue.value<bool>("isAirborne",false);
         config.dashDistance = skillValue.value<qreal>("dashDistance",0.0);
+        config.learnMeritCost = skillValue.value<int>("learnMeritCost",0);
+        config.damageGrowthPerLevel = skillValue.value<qreal>("damageGrowthPerLevel",0.0);
         if(skillValue.contains("events") && skillValue["events"].is_array())
         {
             for(const auto& events : skillValue["events"])
@@ -265,6 +270,7 @@ void JsonParser::parserSkillConfig()
                 skillEvent.hitBoxDuration = events.value<qreal>("hitBoxDuration",0.0);
                 skillEvent.knockbackSpeed = events.value<qreal>("knockbackSpeed",0.0);
                 skillEvent.knockbackDuration = events.value<qreal>("knockbackDuration",0.0);
+                skillEvent.hitBoxFollow = events.value<bool>("hitBoxFollow",false);
 
                 skillEvent.effectId = QString::fromStdString(events.value<std::string>("effectId","unkownEffId"));
                 skillEvent.effectAttach = events.value<bool>("effectAttach",false);

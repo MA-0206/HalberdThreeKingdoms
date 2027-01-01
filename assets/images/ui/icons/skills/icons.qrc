@@ -1,0 +1,12 @@
+<RCC>
+    <qresource prefix="/assets/images/ui/skills/icons">
+        <file alias="liubei_mengyanji">liubei_mengyanji.png</file>
+        <file alias="liubei_yanbaoluesha">liubei_yanbaoluesha.png</file>
+        <file alias="guanyu_qinglongzhan">guanyu_qinglongzhan.png</file>
+        <file alias="guanyu_youlongqingxiao">guanyu_youlongqingxiao.png</file>
+        <file alias="liubei_mengyanji_gray">liubei_mengyanji_gray.png</file>
+        <file alias="liubei_yanbaoluesha_gray">liubei_yanbaoluesha_gray.png</file>
+        <file alias="guanyu_qinglongzhan_gray">guanyu_qinglongzhan_gray.png</file>
+        <file alias="guanyu_youlongqingxiao_gray">guanyu_youlongqingxiao_gray.png</file>
+    </qresource>
+</RCC>

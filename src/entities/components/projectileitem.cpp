@@ -3,8 +3,8 @@
 #include "world.h"
 
 ProjectileItem::ProjectileItem(const ProjectileConfig& config, Entity* owner, World* world,
-                               qreal startX, qreal startY, int direction)
-    :m_projectile(config), m_owner(owner), m_world(world), m_direction(direction)
+                               qreal startX, qreal startY, int direction, qreal damageScale)
+    :m_projectile(config), m_owner(owner), m_world(world), m_direction(direction), m_damageScale(damageScale)
 {
     initFromConfig();
     setX(startX);
@@ -90,7 +90,7 @@ void ProjectileItem::checkCollision()
                         m_projectile.hitBoxWidth, m_projectile.hitBoxHeight);
 
     int finalDamage = static_cast<int>(std::round
-                        (m_owner->getStats().runtime.attack * m_projectile.damageMultiplier));
+                    (m_owner->getStats().runtime.attack * m_projectile.damageMultiplier * m_damageScale));
 
     for(Entity* enemy : m_world->getEnemies())
     {
@@ -114,7 +114,7 @@ void ProjectileItem::explode()
                           m_projectile.explosionHitBoxWidth, m_projectile.explosionHitBoxHeight);
 
     int finalExplodeDamage = static_cast<int>(std::round
-                            (m_owner->getStats().runtime.attack * m_projectile.explosionDamageMultiplier));
+                (m_owner->getStats().runtime.attack * m_projectile.explosionDamageMultiplier * m_damageScale));
 
     m_world->spawnHitBox(explodeBox, finalExplodeDamage, m_owner->faction, m_owner, 0.15,
                          m_projectile.knockbackSpeed, m_projectile.knockbackDuration);

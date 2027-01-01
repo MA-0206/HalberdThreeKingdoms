@@ -18,6 +18,8 @@ public:
 
     void onFrameEvent(int frame);
 
+    int getSkillCurrentMpCost() const;
+    qreal getDamageScale() const;
 private:
 
     void excuteEvent(const SkillEvent& event);

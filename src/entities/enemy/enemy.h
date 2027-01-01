@@ -8,6 +8,7 @@ struct EnemyConfig{
     QString name;
     int maxHp;
     int expReward;
+    int meritReward;
     int attack;
     int defense;
     qreal sightRange;
@@ -28,7 +29,8 @@ public:
     ~Enemy() = default;
 
     void update(qreal dt) override;
-    int getExpReward() const { return myConfig.expReward; }
+    int getExpReward() const { return myConfig.expReward;}
+    int getMeritReward() const {return myConfig.meritReward;}
     bool isAttackActive() const override;
     QRectF getAttackBox() const override;
     Entity* getTarget() const {return m_target;}

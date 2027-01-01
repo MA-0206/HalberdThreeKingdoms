@@ -3,6 +3,7 @@
 #include "eventbus.h"
 #include "world.h"
 #include "jsonparser.h"
+#include "gameprogress.h"
 #include <cmath>
 
 Skill::Skill(const SkillConfig& config, Entity* caster)
@@ -15,9 +16,11 @@ bool Skill::tryCast()
 {
     if(m_caster == nullptr) return false;
     if(m_currentCoolDown > 0.0) return false;
-    if(m_caster->getStats().runtime.mp < m_config.mpCost) return false;
 
-    m_caster->spendMp(m_config.mpCost);
+    int mpCost = getSkillCurrentMpCost();
+    if(m_caster->getStats().runtime.mp < mpCost) return false;
+
+    m_caster->spendMp(mpCost);
     m_currentCoolDown = m_config.coolDown;
     return true;
 }
@@ -53,6 +56,22 @@ void Skill::onFrameEvent(int frame)
             excuteEvent(event);
         }
     }
+}
+
+int Skill::getSkillCurrentMpCost() const
+{
+    int level = GameProgress::getInstance().getSkillLevel(m_config.id);
+    if(level < 1) level = 1;
+
+    return (m_config.mpCost + m_config.mpCostGrowthPerLevel * (level - 1));
+}
+
+qreal Skill::getDamageScale() const
+{
+    int level = GameProgress::getInstance().getSkillLevel(m_config.id);
+    if(level < 1) level = 1;
+
+    return (1.0 + m_config.damageGrowthPerLevel * (level - 1));
 }
 
 void Skill::excuteEvent(const SkillEvent& event)
@@ -91,15 +110,24 @@ void Skill::excuteHitBox(const SkillEvent& event)
 
     qreal facingFactor = (m_caster->transform().m11() > 0) ? 1.0 : -1.0;
 
-    qreal centerX = m_caster->x() + event.hitBoxOffsetX * facingFactor;
-    qreal centerY = m_caster->y() + event.hitBoxOffsetY;
+    qreal NearEdgeX = m_caster->x() + event.hitBoxOffsetX * facingFactor;
+    qreal FarEdgeX = NearEdgeX + event.hitBoxWidth * facingFactor;
+    qreal leftX = std::min(NearEdgeX, FarEdgeX);
 
-    QRectF hitboxRect(centerX - event.hitBoxWidth/2, centerY - event.hitBoxHeight/2,
-                      event.hitBoxWidth, event.hitBoxHeight);
+    qreal centerY = m_caster->y() + event.hitBoxOffsetY;
+    qreal topY = centerY - event.hitBoxHeight/2;
+
+    QRectF hitboxRect(leftX, topY,event.hitBoxWidth, event.hitBoxHeight);
     int attackValue = static_cast<int>(std::round
-                        (m_caster->getStats().runtime.attack * event.damageMultiplier));
+                    (m_caster->getStats().runtime.attack * event.damageMultiplier * getDamageScale()));
+
+    qreal followNearEdgeOffset = event.hitBoxOffsetX * facingFactor;
+    qreal followFarEdgeOffset = followNearEdgeOffset + event.hitBoxWidth * facingFactor;
+
     m_caster->getWorld()->spawnHitBox(hitboxRect, attackValue, m_caster->faction,m_caster,
-                                      event.hitBoxDuration, event.knockbackSpeed,event.knockbackDuration);
+                                      event.hitBoxDuration, event.knockbackSpeed,event.knockbackDuration,
+                                        event.hitBoxFollow, followNearEdgeOffset, followFarEdgeOffset,
+                                        event.hitBoxOffsetY, event.hitBoxHeight);
 }
 
 void Skill::excuteSpawnEffect(const SkillEvent& event)
@@ -140,5 +168,5 @@ void Skill::excuteSpawnProjectile(const SkillEvent& event)
     qreal startY = m_caster->y() + event.projectileOffsetY;
     int direction = (director > 0) ? 1 : -1;
 
-    m_caster->getWorld()->spawnProjectileItems(config, m_caster, startX, startY, direction);
+    m_caster->getWorld()->spawnProjectileItems(config, m_caster, startX, startY, direction, getDamageScale());
 }
